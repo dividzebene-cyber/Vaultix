@@ -3,434 +3,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vaultix — File Manager & Secret Vault</title>
+  <title>Vaultix — ቮልቲክስ</title>
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --card-hover: #273549;
+      --bg: #0f172a; --card: #1e293b; --card-2: #273549;
       --accent: #38bdf8; --accent-2: #6366f1; --danger: #f43f5e;
-      --success: #10b981; --text: #f8fafc; --muted: #94a3b8; --radius: 16px;
+      --ok: #10b981; --text: #f8fafc; --muted: #94a3b8; --r: 16px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 84px; }
     header {
-      padding: 16px; display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px); z-index: 10;
+      position: sticky; top: 0; z-index: 10; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
     .logo {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center; font-weight: 900; color: #fff;
+      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 900;
     }
-    .container { padding: 0 16px; }
-    .top-actions { display: flex; gap: 8px; margin-bottom: 14px; }
-    .search-box {
-      flex: 1; background: var(--card); border-radius: 12px; padding: 10px 12px;
-      display: flex; align-items: center; gap: 8px; border: 1px solid #334155;
-    }
-    .search-box input { background: transparent; border: none; color: var(--text); width: 100%; font-size: 14px; outline: none; }
-    .btn {
-      background: var(--accent); color: #0f172a; border: none; padding: 9px 12px;
-      border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
-    }
+    .btn { background: var(--accent); color: #0f172a; border: none; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
     .btn-ghost { background: #334155; color: var(--text); }
     .btn-danger { background: var(--danger); color: #fff; }
-    .storage-card {
-      background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155;
-      border-radius: var(--radius); padding: 15px; margin-bottom: 14px;
-    }
-    .storage-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .bar { height: 10px; background: #334155; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
-    .legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-    .vault-banner {
-      background: linear-gradient(135deg, #312e81, #1e1b4b); border: 1px solid #4f46e5;
-      border-radius: var(--radius); padding: 14px; display: flex; justify-content: space-between;
-      align-items: center; cursor: pointer; margin-bottom: 14px;
-    }
-    .section-title { font-size: 13px; color: var(--muted); margin: 12px 0 8px; display: flex; justify-content: space-between; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .cat { background: var(--card); border-radius: 12px; padding: 12px 6px; text-align: center; cursor: pointer; border: 1px solid transparent; }
-    .cat.active { border-color: var(--accent); background: var(--card-hover); }
-    .file-item {
-      background: var(--card); border-radius: 12px; padding: 10px; display: flex;
-      justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; border: 1px solid #283548;
-    }
-    .file-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
-    .file-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .file-meta { font-size: 11px; color: var(--muted); }
+    .wrap { padding: 0 16px; }
+    .search { background: var(--card); border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px; margin-bottom: 12px; }
+    .search input { width: 100%; background: none; border: none; color: var(--text); outline: none; font-size: 14px; }
+    .card { background: var(--card); border: 1px solid #334155; border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .bar { height: 10px; background: #334155; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .vault-box { background: linear-gradient(135deg, #312e81, #1e1b4b); border-color: #4f46e5; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .cat { background: var(--card); border: 1px solid transparent; border-radius: 12px; padding: 12px 6px; text-align: center; cursor: pointer; font-size: 12px; }
+    .cat.active { border-color: var(--accent); background: var(--card-2); }
+    .item { background: var(--card); border: 1px solid #283548; border-radius: 12px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .item-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+    .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .actions { display: flex; gap: 6px; }
     .view { display: none; }
     .view.active { display: block; }
-    .pin-box { background: var(--card); border-radius: var(--radius); padding: 20px; text-align: center; border: 1px solid #334155; }
-    .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
+    .dots { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
     .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
-    .dot.filled { background: var(--accent); border-color: var(--accent); }
-    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 0 auto; }
-    .key { background: #0f172a; border: 1px solid #334155; color: var(--text); font-size: 18px; font-weight: 700; padding: 13px; border-radius: 12px; cursor: pointer; }
+    .dot.on { background: var(--accent); border-color: var(--accent); }
+    .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 0 auto; }
+    .key { background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 12px; padding: 13px; font-size: 18px; font-weight: 700; cursor: pointer; }
     nav {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
       background: rgba(15, 23, 42, 0.96); border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0 12px; z-index: 20;
     }
-    nav button { background: transparent; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    nav button { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
     nav button.active { color: var(--accent); font-weight: 700; }
-    .modal {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92); display: none;
-      align-items: center; justify-content: center; padding: 16px; z-index: 60;
-    }
+    .modal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
     .modal.open { display: flex; }
-    .modal-card { background: var(--card); border: 1px solid #334155; border-radius: var(--radius); width: 100%; max-width: 440px; padding: 14px; }
-    .modal-card img, .modal-card video { width: 100%; max-height: 360px; border-radius: 10px; background: #000; margin: 10px 0; }
-    .modal-card audio { width: 100%; margin: 12px 0; }
-    .toast {
-      position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--success);
-      color: #052e16; padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700; display: none; z-index: 70;
-    }
+    .modal-box { background: var(--card); border: 1px solid #334155; border-radius: var(--r); width: 100%; max-width: 440px; padding: 14px; }
+    .modal-box img, .modal-box video { width: 100%; max-height: 350px; border-radius: 10px; background: #000; margin: 10px 0; }
+    .modal-box audio { width: 100%; margin: 12px 0; }
+    .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #052e16; padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700; display: none; z-index: 70; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand"><div class="logo">V</div><span>Vaultix</span></div>
-    <button class="btn" onclick="document.getElementById('filePicker').click()">+ ፋይል ጨምር</button>
-    <input type="file" id="filePicker" multiple style="display:none" onchange="handlePickedFiles(event)" />
+    <button class="btn" onclick="scanDevice()">🔄 እንደገና ቃኝ</button>
   </header>
 
-  <div class="toast" id="toast"></div>
+  <div id="toast" class="toast"></div>
 
-  <main class="container">
-    <section id="view-home" class="view active">
-      <div class="top-actions">
-        <div class="search-box">
-          <span>🔍</span>
-          <input type="text" id="searchInput" placeholder="ፋይሎችን ይፈልጉ..." oninput="renderLists()" />
+  <main class="wrap">
+    <section id="v-home" class="view active">
+      <div class="search">
+        <span>🔍</span>
+        <input id="q" placeholder="ፋይል ይፈልጉ..." oninput="render()" />
+      </div>
+
+      <div id="permCard" class="card" style="display:none; border-color:#f59e0b;">
+        <div class="row-between">
+          <div>
+            <strong>የፋይል ፍቃድ ያስፈልጋል</strong>
+            <p class="muted">ስልክህ ላይ ያሉ ፋይሎችን በራሱ ለመቃኘት "All files access" ፍቀድ።</p>
+          </div>
+          <button class="btn" onclick="window.VaultixStorage.requestAllFilesAccess()">ፍቀድ</button>
         </div>
       </div>
 
-      <div class="storage-card">
-        <div class="storage-top">
-          <h3>Internal Storage</h3>
-          <span id="storageText">በመጫን ላይ...</span>
-        </div>
-        <div class="bar"><div class="bar-fill" id="storageBar" style="width:0%"></div></div>
-        <div class="legend">
-          <span id="usedText">Used: -</span>
-          <span id="freeText">Free: -</span>
-        </div>
+      <div class="card">
+        <div class="row-between"><strong>Internal Storage</strong><span id="stAll" class="muted">በመጫን ላይ...</span></div>
+        <div class="bar"><div id="stBar"></div></div>
+        <div class="row-between muted"><span id="stUsed">Used: -</span><span id="stFree">Free: -</span></div>
       </div>
 
-      <div class="vault-banner" onclick="switchTab('vault')">
+      <div class="card vault-box row-between" onclick="tab('vault')">
         <div>
           <h4>🔒 ድብቅ ካዝና (Vault)</h4>
-          <p id="vaultCountText">0 የተቆለፉ ፋይሎች</p>
+          <p id="vCount" class="muted">0 የተቆለፉ ፋይሎች</p>
         </div>
         <button class="btn">ክፈት</button>
       </div>
 
-      <div class="section-title">
-        <span>ምድቦች</span>
-        <span style="color:var(--accent); cursor:pointer;" onclick="setCat('all')">ሁሉንም</span>
-      </div>
-      <div class="grid" id="catGrid"></div>
-
-      <div class="section-title"><span id="listTitle">ፋይሎች</span></div>
-      <div id="homeFiles"></div>
+      <div class="grid" id="cats"></div>
+      <div id="homeList"></div>
     </section>
 
-    <section id="view-vault" class="view">
-      <div id="vaultPinBox" class="pin-box">
+    <section id="v-vault" class="view">
+      <div id="pinCard" class="card" style="text-align:center;">
         <h3>🔐 Vaultix Secret Vault</h3>
-        <p style="font-size:12px; color:var(--muted); margin-top:4px;">PIN: <b>1234</b> | Decoy: <b>9999</b></p>
-        <div class="pin-dots" id="pinDots">
+        <p class="muted" style="margin-top:4px;">PIN: <b>1234</b> | Decoy: <b>9999</b></p>
+        <div class="dots" id="dots">
           <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
         </div>
-        <div class="keypad">
-          <button class="key" onclick="pressPin('1')">1</button><button class="key" onclick="pressPin('2')">2</button><button class="key" onclick="pressPin('3')">3</button>
-          <button class="key" onclick="pressPin('4')">4</button><button class="key" onclick="pressPin('5')">5</button><button class="key" onclick="pressPin('6')">6</button>
-          <button class="key" onclick="pressPin('7')">7</button><button class="key" onclick="pressPin('8')">8</button><button class="key" onclick="pressPin('9')">9</button>
-          <button class="key" onclick="clearPin()">C</button><button class="key" onclick="pressPin('0')">0</button><button class="key" onclick="delPin()">⌫</button>
+        <div class="pad">
+          <button class="key" onclick="keyIn('1')">1</button><button class="key" onclick="keyIn('2')">2</button><button class="key" onclick="keyIn('3')">3</button>
+          <button class="key" onclick="keyIn('4')">4</button><button class="key" onclick="keyIn('5')">5</button><button class="key" onclick="keyIn('6')">6</button>
+          <button class="key" onclick="keyIn('7')">7</button><button class="key" onclick="keyIn('8')">8</button><button class="key" onclick="keyIn('9')">9</button>
+          <button class="key" onclick="pin='';drawDots()">C</button><button class="key" onclick="keyIn('0')">0</button><button class="key" onclick="pin=pin.slice(0,-1);drawDots()">⌫</button>
         </div>
       </div>
 
-      <div id="vaultPanel" style="display:none;">
-        <div class="section-title">
-          <span id="vaultTitle">🔒 ዋና ካዝና</span>
-          <div class="actions">
-            <button class="btn" onclick="document.getElementById('vaultPicker').click()">+ ወደ ቁልፍ ክተት</button>
-            <input type="file" id="vaultPicker" multiple style="display:none" onchange="handlePickedFiles(event, true)" />
-            <button class="btn btn-ghost" onclick="lockVault()">ዝጋ</button>
-          </div>
+      <div id="vaultBox" style="display:none;">
+        <div class="row-between" style="margin-bottom:10px;">
+          <strong id="vTitle">🔒 ዋና ካዝና</strong>
+          <button class="btn btn-ghost" onclick="lockVault()">ዝጋ</button>
         </div>
-        <div id="vaultFiles"></div>
+        <div id="vaultList"></div>
       </div>
     </section>
   </main>
 
-  <div class="modal" id="viewerModal">
-    <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong id="viewerTitle" style="font-size:14px;"></strong>
-        <button class="btn btn-ghost" onclick="closeViewer()">ዝጋ</button>
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <div class="row-between">
+        <strong id="mTitle" class="name"></strong>
+        <button class="btn btn-ghost" onclick="closeModal()">ዝጋ</button>
       </div>
-      <div id="viewerBody"></div>
-      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
-        <button class="btn" id="downloadBtn">አውርድ</button>
-      </div>
+      <div id="mBody"></div>
     </div>
   </div>
 
   <nav>
-    <button class="active" id="nav-home" onclick="switchTab('home')">📁<span>ፋይሎች</span></button>
-    <button id="nav-vault" onclick="switchTab('vault')">🔒<span>ካዝና</span></button>
+    <button id="n-home" class="active" onclick="tab('home')">📁<span>ፋይሎች</span></button>
+    <button id="n-vault" onclick="tab('vault')">🔒<span>ካዝና</span></button>
   </nav>
 
   <script>
-    const DB_NAME = 'vaultix_db_v1';
-    const STORE = 'files';
-    let db = null, items = [], activeCat = 'all', pin = '', vaultMode = 'locked';
-    let currentViewerItem = null;
+    const VAULT_KEY = 'vaultix_locked_meta_v1';
+    let deviceFiles = [], vaultFiles = JSON.parse(localStorage.getItem(VAULT_KEY) || '[]');
+    let cat = 'all', pin = '', mode = 'locked';
 
-    function toast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg; t.style.display = 'block';
-      setTimeout(() => t.style.display = 'none', 2200);
-    }
+    const toast = m => {
+      const el = document.getElementById('toast');
+      el.textContent = m; el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 2200);
+    };
 
-    function fmtBytes(b) {
+    const fmt = b => {
       if (!b) return '0 B';
-      const u = ['B','KB','MB','GB','TB'];
-      const i = Math.floor(Math.log(b)/Math.log(1024));
+      const u = ['B','KB','MB','GB','TB'], i = Math.floor(Math.log(b)/Math.log(1024));
       return (b/Math.pow(1024,i)).toFixed(1) + ' ' + u[i];
-    }
+    };
 
-    function detectCat(mime, name) {
-      const m = (mime || '').toLowerCase();
-      const n = (name || '').toLowerCase();
-      if (m.startsWith('image/')) return 'photo';
-      if (m.startsWith('video/')) return 'video';
-      if (m.startsWith('audio/')) return 'audio';
-      if (n.endsWith('.apk')) return 'apk';
-      return 'doc';
-    }
-
-    function openDB() {
-      return new Promise((res, rej) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = e => {
-          const d = e.target.result;
-          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
-        };
-        req.onsuccess = e => { db = e.target.result; res(db); };
-        req.onerror = e => rej(e);
-      });
-    }
-
-    function loadAllItems() {
-      return new Promise(res => {
-        const tx = db.transaction(STORE, 'readonly');
-        const req = tx.objectStore(STORE).getAll();
-        req.onsuccess = () => { items = req.result || []; res(items); };
-      });
-    }
-
-    function putItem(item) {
-      return new Promise(res => {
-        const tx = db.transaction(STORE, 'readwrite');
-        tx.objectStore(STORE).put(item).onsuccess = () => res();
-      });
-    }
-
-    function deleteItemDB(id) {
-      return new Promise(res => {
-        const tx = db.transaction(STORE, 'readwrite');
-        tx.objectStore(STORE).delete(id).onsuccess = () => res();
-      });
-    }
+    const saveVaultMeta = () => localStorage.setItem(VAULT_KEY, JSON.stringify(vaultFiles));
 
     function loadStorage() {
       try {
-        if (window.VaultixStorage && typeof window.VaultixStorage.getStorageJson === 'function') {
-          const s = JSON.parse(window.VaultixStorage.getStorageJson());
-          if (s.total > 0) {
-            const pct = Math.min(100, Math.round((s.used / s.total) * 100));
-            document.getElementById('storageText').textContent = `${fmtBytes(s.used)} / ${fmtBytes(s.total)}`;
-            document.getElementById('storageBar').style.width = pct + '%';
-            document.getElementById('usedText').textContent = `Used: ${fmtBytes(s.used)}`;
-            document.getElementById('freeText').textContent = `Free: ${fmtBytes(s.free)}`;
-            return;
-          }
+        if (!window.VaultixStorage) return;
+        const s = JSON.parse(window.VaultixStorage.getStorageJson());
+        if (s.total > 0) {
+          const p = Math.min(100, Math.round((s.used / s.total) * 100));
+          document.getElementById('stBar').style.width = p + '%';
+          document.getElementById('stAll').textContent = `${fmt(s.used)} / ${fmt(s.total)}`;
+          document.getElementById('stUsed').textContent = `Used: ${fmt(s.used)}`;
+          document.getElementById('stFree').textContent = `Free: ${fmt(s.free)}`;
         }
-      } catch (e) {}
-      document.getElementById('storageText').textContent = 'Browser Mode';
+        document.getElementById('permCard').style.display = s.hasAccess ? 'none' : 'block';
+      } catch (_) {}
     }
 
-    async function handlePickedFiles(e, locked = false) {
-      const picked = Array.from(e.target.files || []);
-      for (const file of picked) {
-        const buf = await file.arrayBuffer();
-        await putItem({
-          id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          name: file.name,
-          mime: file.type || 'application/octet-stream',
-          cat: detectCat(file.type, file.name),
-          size: file.size,
-          locked,
-          data: buf
-        });
+    function scanDevice() {
+      loadStorage();
+      if (!window.VaultixStorage || !window.VaultixStorage.hasAllFilesAccess()) {
+        deviceFiles = [];
+        render();
+        return;
       }
-      e.target.value = '';
-      await loadAllItems();
-      renderLists();
-      toast(`${picked.length} ፋይል ተጨምሯል`);
-    }
-
-    async function toggleLock(id) {
-      const item = items.find(x => x.id === id);
-      if (!item) return;
-      item.locked = !item.locked;
-      await putItem(item);
-      await loadAllItems();
-      renderLists();
-      toast(item.locked ? 'ወደ ካዝና ገብቷል' : 'ከካዝና ወጥቷል');
-    }
-
-    async function removeItem(id) {
-      await deleteItemDB(id);
-      await loadAllItems();
-      renderLists();
-      toast('ተሰርዟል');
-    }
-
-    function openViewer(item) {
-      currentViewerItem = item;
-      const blob = new Blob([item.data], { type: item.mime });
-      const url = URL.createObjectURL(blob);
-      document.getElementById('viewerTitle').textContent = item.name;
-      const body = document.getElementById('viewerBody');
-
-      if (item.cat === 'photo') {
-        body.innerHTML = `<img src="${url}" />`;
-      } else if (item.cat === 'video') {
-        body.innerHTML = `<video src="${url}" controls autoplay></video>`;
-      } else if (item.cat === 'audio') {
-        body.innerHTML = `<audio src="${url}" controls autoplay></audio>`;
-      } else {
-        body.innerHTML = `<p style="padding:18px; color:var(--muted); font-size:13px;">${item.name} (${fmtBytes(item.size)}) — ለማየት ከታች ያለውን "አውርድ" ይጫኑ።</p>`;
+      try {
+        const raw = window.VaultixStorage.scanMediaFiles(cat);
+        deviceFiles = JSON.parse(raw || '[]');
+      } catch (_) {
+        deviceFiles = [];
       }
+      render();
+    }
 
-      document.getElementById('downloadBtn').onclick = () => {
-        const a = document.createElement('a');
-        a.href = url; a.download = item.name; a.click();
-      };
-      document.getElementById('viewerModal').classList.add('open');
-
-      if (!item.locked) {
-        try {
-          if (window.VaultixAds && typeof window.VaultixAds.onFileOpened === 'function') {
-            window.VaultixAds.onFileOpened();
-          }
-        } catch (e) {}
+    function lockDeviceFile(idx) {
+      const f = deviceFiles[idx];
+      if (!f || !window.VaultixStorage) return;
+      const id = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const ok = window.VaultixStorage.moveToVaultAndDeleteSource(f.path, id, f.name);
+      if (!ok) {
+        toast('ማስገባት/ማጥፋት አልተሳካም');
+        return;
       }
+      vaultFiles.unshift({ id, name: f.name, cat: f.cat, size: f.size, origPath: f.path });
+      saveVaultMeta();
+      scanDevice();
+      toast('ከስልክ ጠፍቶ ወደ ካዝና ገባ');
     }
 
-    function closeViewer() {
-      document.getElementById('viewerModal').classList.remove('open');
-      document.getElementById('viewerBody').innerHTML = '';
-      currentViewerItem = null;
+    function restoreVaultFile(id) {
+      const idx = vaultFiles.findIndex(x => x.id === id);
+      if (idx === -1 || !window.VaultixStorage) return;
+      const f = vaultFiles[idx];
+      const ok = window.VaultixStorage.restoreFromVault(f.id, f.name, f.origPath);
+      if (!ok) {
+        toast('መመለስ አልተሳካም');
+        return;
+      }
+      vaultFiles.splice(idx, 1);
+      saveVaultMeta();
+      scanDevice();
+      toast('ወደ ስልኩ ተመልሷል');
     }
 
-    function renderCats() {
-      const cats = [
-        ['all','ሁሉም','📂'],['photo','ፎቶ','🖼️'],['video','ቪዲዮ','🎬'],
-        ['audio','ድምጽ','🎵'],['doc','ሰነድ','📄'],['apk','APK','📦']
-      ];
-      document.getElementById('catGrid').innerHTML = cats.map(([id, name, icon]) =>
-        `<div class="cat ${activeCat===id?'active':''}" onclick="setCat('${id}')">${icon}<div style="font-size:12px;margin-top:4px;">${name}</div></div>`
+    function deleteVaultItem(id) {
+      const idx = vaultFiles.findIndex(x => x.id === id);
+      if (idx === -1 || !window.VaultixStorage) return;
+      const f = vaultFiles[idx];
+      window.VaultixStorage.deleteVaultFile(f.id, f.name);
+      vaultFiles.splice(idx, 1);
+      saveVaultMeta();
+      render();
+      toast('ከካዝና ተሰርዟል');
+    }
+
+    function openPreview(name, catType, b64) {
+      if (!b64) { toast('ፋይሉን መክፈት አልተቻለም (ትልቅ ሊሆን ይችላል)'); return; }
+      const mime = catType==='photo'?'image/jpeg':catType==='video'?'video/mp4':catType==='audio'?'audio/mpeg':'application/octet-stream';
+      const url = `data:${mime};base64,${b64}`;
+      document.getElementById('mTitle').textContent = name;
+      const body = document.getElementById('mBody');
+      if (catType === 'photo') body.innerHTML = `<img src="${url}" />`;
+      else if (catType === 'video') body.innerHTML = `<video src="${url}" controls autoplay></video>`;
+      else if (catType === 'audio') body.innerHTML = `<audio src="${url}" controls autoplay></audio>`;
+      else body.innerHTML = `<p class="muted" style="padding:18px 0;">${name}</p>`;
+      document.getElementById('modal').classList.add('open');
+      if (window.VaultixAds?.onFileOpened) window.VaultixAds.onFileOpened();
+    }
+
+    function openDeviceItem(idx) {
+      const f = deviceFiles[idx];
+      if (!f || !window.VaultixStorage) return;
+      const b64 = window.VaultixStorage.readFileBase64(f.path, 12 * 1024 * 1024);
+      openPreview(f.name, f.cat, b64);
+    }
+
+    function openVaultItem(id) {
+      const f = vaultFiles.find(x => x.id === id);
+      if (!f || !window.VaultixStorage) return;
+      const b64 = window.VaultixStorage.readVaultFileBase64(f.id, f.name);
+      openPreview(f.name, f.cat, b64);
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+      document.getElementById('mBody').innerHTML = '';
+    }
+
+    function drawCats() {
+      const list = [['all','ሁሉም','📂'],['photo','ፎቶ','🖼️'],['video','ቪዲዮ','🎬'],['audio','ድምጽ','🎵'],['doc','ሰነድ','📄'],['apk','APK','📦']];
+      document.getElementById('cats').innerHTML = list.map(([id, n, ic]) =>
+        `<div class="cat ${cat===id?'active':''}" onclick="cat='${id}';drawCats();scanDevice();">${ic}<div>${n}</div></div>`
       ).join('');
     }
 
-    function setCat(c) { activeCat = c; renderCats(); renderLists(); }
+    function render() {
+      document.getElementById('vCount').textContent = `${vaultFiles.length} የተቆለፉ ፋይሎች`;
+      const q = (document.getElementById('q').value || '').toLowerCase();
+      const filtered = deviceFiles
+        .map((f, i) => ({ f, i }))
+        .filter(({ f }) => f.name.toLowerCase().includes(q));
 
-    function renderRow(item, inVault) {
-      return `
-        <div class="file-item">
-          <div class="file-left" onclick='openViewer(items.find(x=>x.id==="${item.id}"))'>
-            <div style="font-size:20px;">${item.cat==='photo'?'🖼️':item.cat==='video'?'🎬':item.cat==='audio'?'🎵':'📄'}</div>
-            <div style="min-width:0;">
-              <div class="file-name">${item.name}</div>
-              <div class="file-meta">${fmtBytes(item.size)}</div>
-            </div>
-          </div>
-          <div class="actions">
-            <button class="btn btn-ghost" onclick="toggleLock('${item.id}')">${inVault?'አውጣ':'🔒'}</button>
-            <button class="btn btn-danger" onclick="removeItem('${item.id}')">🗑️</button>
-          </div>
-        </div>`;
-    }
+      document.getElementById('homeList').innerHTML = filtered.length
+        ? filtered.map(({ f, i }) => {
+            const ic = f.cat==='photo'?'🖼️':f.cat==='video'?'🎬':f.cat==='audio'?'🎵':'📄';
+            return `<div class="item">
+              <div class="item-main" onclick="openDeviceItem(${i})">
+                <span style="font-size:20px;">${ic}</span>
+                <div style="min-width:0;"><div class="name">${f.name}</div><div class="muted">${fmt(f.size)}</div></div>
+              </div>
+              <div class="actions">
+                <button class="btn btn-ghost" onclick="lockDeviceFile(${i})">🔒</button>
+              </div>
+            </div>`;
+          }).join('')
+        : `<p class="muted" style="text-align:center;padding:18px;">ፋይሎች አልተገኙም — ከላይ "ፍቀድ" ወይም "እንደገና ቃኝ" ይጫኑ</p>`;
 
-    function renderLists() {
-      const q = (document.getElementById('searchInput').value || '').toLowerCase();
-      const locked = items.filter(x => x.locked);
-      document.getElementById('vaultCountText').textContent = `${locked.length} የተቆለፉ ፋይሎች`;
-
-      const normal = items.filter(x => !x.locked && (activeCat==='all' || x.cat===activeCat) && x.name.toLowerCase().includes(q));
-      document.getElementById('homeFiles').innerHTML = normal.length
-        ? normal.map(x => renderRow(x, false)).join('')
-        : `<p style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">"+ ፋይል ጨምር" በመጫን ከስልክህ ፋይል አስገባ</p>`;
-
-      if (vaultMode === 'real') {
-        document.getElementById('vaultFiles').innerHTML = locked.length
-          ? locked.map(x => renderRow(x, true)).join('')
-          : `<p style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">ካዝናው ባዶ ነው</p>`;
-      } else if (vaultMode === 'decoy') {
-        document.getElementById('vaultFiles').innerHTML = `<p style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">Demo_Note.txt (Decoy Mode)</p>`;
+      if (mode === 'real') {
+        document.getElementById('vaultList').innerHTML = vaultFiles.length
+          ? vaultFiles.map(x => `<div class="item">
+              <div class="item-main" onclick="openVaultItem('${x.id}')">
+                <span style="font-size:20px;">🔒</span>
+                <div style="min-width:0;"><div class="name">${x.name}</div><div class="muted">${fmt(x.size)}</div></div>
+              </div>
+              <div class="actions">
+                <button class="btn btn-ghost" onclick="restoreVaultFile('${x.id}')">አውጣ</button>
+                <button class="btn btn-danger" onclick="deleteVaultItem('${x.id}')">🗑️</button>
+              </div>
+            </div>`).join('')
+          : `<p class="muted" style="text-align:center;padding:18px;">ካዝናው ባዶ ነው</p>`;
+      } else if (mode === 'decoy') {
+        document.getElementById('vaultList').innerHTML = `<p class="muted" style="text-align:center;padding:18px;">Sample_Note.txt (Decoy Mode)</p>`;
       }
     }
 
-    function switchTab(tab) {
+    function tab(t) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-      document.getElementById('view-' + tab).classList.add('active');
-      document.getElementById('nav-' + tab).classList.add('active');
-      renderLists();
+      document.getElementById('v-' + t).classList.add('active');
+      document.getElementById('n-' + t).classList.add('active');
+      if (t === 'home') scanDevice();
+      else render();
     }
 
-    function pressPin(n) {
+    const drawDots = () => document.querySelectorAll('#dots .dot').forEach((d,i) => d.classList.toggle('on', i < pin.length));
+    function keyIn(n) {
       if (pin.length >= 4) return;
-      pin += n;
-      document.querySelectorAll('#pinDots .dot').forEach((d,i)=>d.classList.toggle('filled', i<pin.length));
+      pin += n; drawDots();
       if (pin.length === 4) {
         setTimeout(() => {
-          if (pin === '1234') {
-            vaultMode = 'real';
-            document.getElementById('vaultTitle').textContent = '🔒 ዋና ካዝና';
-            document.getElementById('vaultPinBox').style.display = 'none';
-            document.getElementById('vaultPanel').style.display = 'block';
-            renderLists();
-          } else if (pin === '9999') {
-            vaultMode = 'decoy';
-            document.getElementById('vaultTitle').textContent = '📂 Decoy ካዝና';
-            document.getElementById('vaultPinBox').style.display = 'none';
-            document.getElementById('vaultPanel').style.display = 'block';
-            renderLists();
-          } else {
-            toast('የተሳሳተ PIN (1234 ወይም 9999)');
-          }
-          pin = '';
-          document.querySelectorAll('#pinDots .dot').forEach(d=>d.classList.remove('filled'));
-        }, 150);
+          if (pin === '1234' || pin === '9999') {
+            mode = pin === '1234' ? 'real' : 'decoy';
+            document.getElementById('vTitle').textContent = mode === 'real' ? '🔒 ዋና ካዝና' : '📂 Decoy ካዝና';
+            document.getElementById('pinCard').style.display = 'none';
+            document.getElementById('vaultBox').style.display = 'block';
+            render();
+          } else toast('የተሳሳተ PIN (1234 ወይም 9999)');
+          pin = ''; drawDots();
+        }, 120);
       }
     }
-    function clearPin(){ pin=''; document.querySelectorAll('#pinDots .dot').forEach(d=>d.classList.remove('filled')); }
-    function delPin(){ pin=pin.slice(0,-1); document.querySelectorAll('#pinDots .dot').forEach((d,i)=>d.classList.toggle('filled', i<pin.length)); }
-    function lockVault(){ vaultMode='locked'; document.getElementById('vaultPanel').style.display='none'; document.getElementById('vaultPinBox').style.display='block'; }
+    function lockVault() {
+      mode = 'locked';
+      document.getElementById('vaultBox').style.display = 'none';
+      document.getElementById('pinCard').style.display = 'block';
+    }
 
-    (async function init(){
-      await openDB();
-      await loadAllItems();
-      loadStorage();
-      renderCats();
-      renderLists();
-    })();
+    drawCats();
+    scanDevice();
   </script>
 </body>
 </html>
