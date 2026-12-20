@@ -81,7 +81,6 @@ public class MainActivity extends AppCompatActivity {
 
         // Hides the vault from screenshots and the recent-apps preview.
         // Remove this line if you need screenshots for the Play Store listing.
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
 
         MobileAds.initialize(this, status -> loadAppOpenAd());
 
