@@ -1,150 +1,436 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="am">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Vaultix</title>
-<style>
-:root{--bg:#0C1020;--sf:#161C30;--ln:#222A44;--tx:#E9EDF7;--mu:#8B95B0;--ac:#6D5EF5;--bad:#F2667A}
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-#top{display:flex;align-items:center;gap:6px;padding:14px 12px 14px 16px;background:linear-gradient(135deg,#4F46E5,#7C3AED);min-height:56px}
-h1{font-size:19px;font-weight:650;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#main{flex:1;overflow-y:auto}
-.ic{background:none;border:0;color:inherit;font-size:22px;width:40px;height:40px;border-radius:20px}
-.ic:active{background:#ffffff22}
-.row{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;border-bottom:1px solid var(--ln)}
-.row:active{background:var(--sf)}
-.fi{font-size:26px;width:34px;text-align:center}
-.nm{flex:1;min-width:0}
-.nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nm small{color:var(--mu);font-size:13px}
-.row .ic{color:var(--mu)}
-.empty{padding:56px 28px;text-align:center;color:var(--mu)}
-.empty .big{font-size:52px;margin-bottom:12px}
-.empty p{margin-bottom:20px;max-width:34ch;margin-inline:auto}
-.inp{display:block;width:100%;max-width:280px;margin:0 auto 12px;padding:14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);font-size:20px;text-align:center;letter-spacing:6px}
-.btn{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:13px 28px;font-size:16px;font-weight:600}
-.btn:active{filter:brightness(.9)}
-nav{display:flex;border-top:1px solid var(--ln);background:var(--sf);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:var(--mu);padding:12px 0;font-size:14px;font-weight:600}
-nav button.on{color:#fff;box-shadow:inset 0 3px 0 var(--ac)}
-#sheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end}
-#sheet[hidden]{display:none}
-.card{width:100%;background:var(--sf);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-.card h3{font-size:15px;font-weight:500;color:var(--mu);margin:0 4px 10px;word-break:break-all}
-.opt{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);font-size:17px;padding:14px 8px;border-radius:10px}
-.opt:active{background:var(--ln)}
-.opt.bad{color:var(--bad)}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%}
-#toast.on{opacity:1}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaultix — File Manager & Secret Vault</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --card-hover: #273549;
+      --accent: #38bdf8; --accent-2: #6366f1; --danger: #f43f5e;
+      --success: #10b981; --text: #f8fafc; --muted: #94a3b8; --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 84px; }
+    header {
+      padding: 16px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px); z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 900; color: #fff;
+    }
+    .container { padding: 0 16px; }
+    .top-actions { display: flex; gap: 8px; margin-bottom: 14px; }
+    .search-box {
+      flex: 1; background: var(--card); border-radius: 12px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 8px; border: 1px solid #334155;
+    }
+    .search-box input { background: transparent; border: none; color: var(--text); width: 100%; font-size: 14px; outline: none; }
+    .btn {
+      background: var(--accent); color: #0f172a; border: none; padding: 9px 12px;
+      border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-ghost { background: #334155; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .storage-card {
+      background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155;
+      border-radius: var(--radius); padding: 15px; margin-bottom: 14px;
+    }
+    .storage-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .bar { height: 10px; background: #334155; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .vault-banner {
+      background: linear-gradient(135deg, #312e81, #1e1b4b); border: 1px solid #4f46e5;
+      border-radius: var(--radius); padding: 14px; display: flex; justify-content: space-between;
+      align-items: center; cursor: pointer; margin-bottom: 14px;
+    }
+    .section-title { font-size: 13px; color: var(--muted); margin: 12px 0 8px; display: flex; justify-content: space-between; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .cat { background: var(--card); border-radius: 12px; padding: 12px 6px; text-align: center; cursor: pointer; border: 1px solid transparent; }
+    .cat.active { border-color: var(--accent); background: var(--card-hover); }
+    .file-item {
+      background: var(--card); border-radius: 12px; padding: 10px; display: flex;
+      justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; border: 1px solid #283548;
+    }
+    .file-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+    .file-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { font-size: 11px; color: var(--muted); }
+    .actions { display: flex; gap: 6px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .pin-box { background: var(--card); border-radius: var(--radius); padding: 20px; text-align: center; border: 1px solid #334155; }
+    .pin-dots { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
+    .dot.filled { background: var(--accent); border-color: var(--accent); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 0 auto; }
+    .key { background: #0f172a; border: 1px solid #334155; color: var(--text); font-size: 18px; font-weight: 700; padding: 13px; border-radius: 12px; cursor: pointer; }
+    nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
+      background: rgba(15, 23, 42, 0.96); border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0 12px; z-index: 20;
+    }
+    nav button { background: transparent; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    nav button.active { color: var(--accent); font-weight: 700; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal.open { display: flex; }
+    .modal-card { background: var(--card); border: 1px solid #334155; border-radius: var(--radius); width: 100%; max-width: 440px; padding: 14px; }
+    .modal-card img, .modal-card video { width: 100%; max-height: 360px; border-radius: 10px; background: #000; margin: 10px 0; }
+    .modal-card audio { width: 100%; margin: 12px 0; }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--success);
+      color: #052e16; padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700; display: none; z-index: 70;
+    }
+  </style>
 </head>
 <body>
-<div id="top"></div>
-<div id="main"></div>
-<nav><button data-t="files">Files</button><button data-t="vault">Vault</button></nav>
-<div id="sheet" hidden></div>
-<div id="toast"></div>
-<script>
-const N=window.Native,$=q=>document.querySelector(q);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fmt=b=>b<1024?b+' B':b<1048576?Math.round(b/1024)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(1)+' GB';
-const icon=(n,d)=>d?'📁':/\.(jpe?g|png|gif|webp)$/i.test(n)?'🖼️':/\.(mp4|mkv|3gp|webm)$/i.test(n)?'🎬':/\.(mp3|m4a|wav|ogg)$/i.test(n)?'🎵':/\.pdf$/i.test(n)?'📕':'📄';
-let tab='files',root=N.root(),cwd=root,items=[],vitems=[];
+  <header>
+    <div class="brand"><div class="logo">V</div><span>Vaultix</span></div>
+    <button class="btn" onclick="document.getElementById('filePicker').click()">+ ፋይል ጨምር</button>
+    <input type="file" id="filePicker" multiple style="display:none" onchange="handlePickedFiles(event)" />
+  </header>
 
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
-function sheet(t,btns){
-  const s=$('#sheet');
-  s.innerHTML='<div class="card"><h3>'+esc(t)+'</h3>'+btns.map((b,i)=>'<button class="opt'+(b[2]?' bad':'')+'" data-k="'+i+'">'+b[0]+'</button>').join('')+'</div>';
-  s.hidden=false;
-  s.onclick=e=>{const k=e.target.dataset.k;if(k!==undefined||e.target===s){s.hidden=true;if(k!==undefined&&btns[k][1])btns[k][1]()}};
-}
-const msg=r=>r.slice(6);
+  <div class="toast" id="toast"></div>
 
-function render(){
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  if(!N.hasAccess()){
-    $('#top').innerHTML='<h1>Vaultix</h1>';
-    $('#main').innerHTML='<div class="empty"><div class="big">📂</div><p>Allow file access so Vaultix can show and manage the files on your phone. Nothing leaves your device.</p><button class="btn" id="grant">Allow access</button></div>';
-    return;
-  }
-  tab==='files'?files():vault();
-}
+  <main class="container">
+    <section id="view-home" class="view active">
+      <div class="top-actions">
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="ፋይሎችን ይፈልጉ..." oninput="renderLists()" />
+        </div>
+      </div>
 
-function files(){
-  items=JSON.parse(N.list(cwd));
-  const rel=cwd===root?'Internal storage':cwd.slice(root.length+1);
-  $('#top').innerHTML=(cwd!==root?'<button class="ic" id="up">←</button>':'')+'<h1>'+esc(rel)+'</h1>';
-  $('#main').innerHTML=items.length?items.map((x,i)=>'<div class="row" data-i="'+i+'"><span class="fi">'+icon(x.n,x.d)+'</span><div class="nm"><b>'+esc(x.n)+'</b><small>'+(x.d?'Folder':fmt(x.s))+', '+new Date(x.m).toLocaleDateString()+'</small></div><button class="ic" data-m="'+i+'">⋮</button></div>').join(''):'<div class="empty"><p>This folder is empty.</p></div>';
-}
+      <div class="storage-card">
+        <div class="storage-top">
+          <h3>Internal Storage</h3>
+          <span id="storageText">በመጫን ላይ...</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="storageBar" style="width:0%"></div></div>
+        <div class="legend">
+          <span id="usedText">Used: -</span>
+          <span id="freeText">Free: -</span>
+        </div>
+      </div>
 
-function vault(){
-  const st=N.vaultState();
-  $('#top').innerHTML='<h1>Vault</h1>'+(st==='open'?'<button class="ic" id="lock">🔒</button>':'');
-  const m=$('#main');
-  if(st==='none'){
-    m.innerHTML='<div class="empty"><div class="big">🛡️</div><p>Create a PIN to protect your private files. Use at least 6 digits. If you forget it, Vault files cannot be recovered.</p><input class="inp" id="p1" type="password" inputmode="numeric" placeholder="PIN"><input class="inp" id="p2" type="password" inputmode="numeric" placeholder="Repeat PIN"><button class="btn" id="create">Create Vault</button></div>';
-  }else if(st==='locked'){
-    m.innerHTML='<div class="empty"><div class="big">🔒</div><p>Enter your PIN to open the Vault.</p><input class="inp" id="p1" type="password" inputmode="numeric" placeholder="PIN"><button class="btn" id="unlock">Unlock</button></div>';
-  }else{
-    vitems=JSON.parse(N.vaultList());
-    m.innerHTML=vitems.length?vitems.map((x,i)=>'<div class="row"><span class="fi">'+icon(x.name,false)+'</span><div class="nm"><b>'+esc(x.name)+'</b><small>'+fmt(x.size)+'</small></div><button class="ic" data-v="'+i+'">⋮</button></div>').join(''):'<div class="empty"><div class="big">🗄️</div><p>Your Vault is empty. In Files, tap ⋮ on a file and choose Move to Vault.</p></div>';
-  }
-}
+      <div class="vault-banner" onclick="switchTab('vault')">
+        <div>
+          <h4>🔒 ድብቅ ካዝና (Vault)</h4>
+          <p id="vaultCountText">0 የተቆለፉ ፋይሎች</p>
+        </div>
+        <button class="btn">ክፈት</button>
+      </div>
 
-function fileMenu(i){
-  const x=items[i],p=cwd+'/'+x.n,b=[];
-  if(!x.d){
-    b.push(['Open',()=>N.open(p)]);
-    b.push(['Move to Vault',()=>{
-      if(N.vaultState()!=='open'){toast('Unlock your Vault first');tab='vault';render();return}
-      const r=N.vaultAdd(p);toast(r==='ok'?'Moved to Vault':msg(r));render();
-    }]);
-  }
-  b.push(['Delete',()=>sheet('Delete "'+x.n+'"? This cannot be undone.',[['Delete',()=>{N.remove(p);render()},1],['Cancel']]),1]);
-  sheet(x.n,b);
-}
+      <div class="section-title">
+        <span>ምድቦች</span>
+        <span style="color:var(--accent); cursor:pointer;" onclick="setCat('all')">ሁሉንም</span>
+      </div>
+      <div class="grid" id="catGrid"></div>
 
-function vaultMenu(i){
-  const x=vitems[i];
-  sheet(x.name,[
-    ['Restore to phone',()=>{const r=N.vaultRestore(x.id);toast(r==='ok'?'Restored to Vaultix Restored folder':msg(r));render()}],
-    ['Delete permanently',()=>sheet('Delete "'+x.name+'" for good?',[['Delete',()=>{N.vaultRemove(x.id);render()},1],['Cancel']]),1]
-  ]);
-}
+      <div class="section-title"><span id="listTitle">ፋይሎች</span></div>
+      <div id="homeFiles"></div>
+    </section>
 
-$('#main').onclick=e=>{
-  const b=e.target.closest('button'),row=e.target.closest('.row');
-  if(b&&b.id==='grant'){N.requestAccess();return}
-  if(b&&b.id==='create'){
-    const p=$('#p1').value;
-    if(p!==$('#p2').value){toast('PINs do not match');return}
-    const r=N.vaultCreate(p);r==='ok'?render():toast(msg(r));return;
-  }
-  if(b&&b.id==='unlock'){const r=N.vaultUnlock($('#p1').value);r==='ok'?render():toast(msg(r));return}
-  if(b&&b.dataset.m!==undefined){fileMenu(+b.dataset.m);return}
-  if(b&&b.dataset.v!==undefined){vaultMenu(+b.dataset.v);return}
-  if(row&&row.dataset.i!==undefined){const x=items[+row.dataset.i],p=cwd+'/'+x.n;x.d?(cwd=p,render()):N.open(p)}
-};
-$('#top').onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.id==='up'){cwd=cwd.slice(0,cwd.lastIndexOf('/'));render()}
-  if(b.id==='lock'){N.vaultLock();render()}
-};
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;render()}};
+    <section id="view-vault" class="view">
+      <div id="vaultPinBox" class="pin-box">
+        <h3>🔐 Vaultix Secret Vault</h3>
+        <p style="font-size:12px; color:var(--muted); margin-top:4px;">PIN: <b>1234</b> | Decoy: <b>9999</b></p>
+        <div class="pin-dots" id="pinDots">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <div class="keypad">
+          <button class="key" onclick="pressPin('1')">1</button><button class="key" onclick="pressPin('2')">2</button><button class="key" onclick="pressPin('3')">3</button>
+          <button class="key" onclick="pressPin('4')">4</button><button class="key" onclick="pressPin('5')">5</button><button class="key" onclick="pressPin('6')">6</button>
+          <button class="key" onclick="pressPin('7')">7</button><button class="key" onclick="pressPin('8')">8</button><button class="key" onclick="pressPin('9')">9</button>
+          <button class="key" onclick="clearPin()">C</button><button class="key" onclick="pressPin('0')">0</button><button class="key" onclick="delPin()">⌫</button>
+        </div>
+      </div>
 
-window.vxBack=()=>{
-  const s=$('#sheet');
-  if(!s.hidden){s.hidden=true;return true}
-  if(tab==='vault'){tab='files';render();return true}
-  if(cwd!==root){cwd=cwd.slice(0,cwd.lastIndexOf('/'));render();return true}
-  return false;
-};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#sheet').hidden)render()});
-window.onfocus=()=>{if($('#sheet').hidden)render()};
-render();
-</script>
+      <div id="vaultPanel" style="display:none;">
+        <div class="section-title">
+          <span id="vaultTitle">🔒 ዋና ካዝና</span>
+          <div class="actions">
+            <button class="btn" onclick="document.getElementById('vaultPicker').click()">+ ወደ ቁልፍ ክተት</button>
+            <input type="file" id="vaultPicker" multiple style="display:none" onchange="handlePickedFiles(event, true)" />
+            <button class="btn btn-ghost" onclick="lockVault()">ዝጋ</button>
+          </div>
+        </div>
+        <div id="vaultFiles"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="viewerModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="viewerTitle" style="font-size:14px;"></strong>
+        <button class="btn btn-ghost" onclick="closeViewer()">ዝጋ</button>
+      </div>
+      <div id="viewerBody"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+        <button class="btn" id="downloadBtn">አውርድ</button>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" id="nav-home" onclick="switchTab('home')">📁<span>ፋይሎች</span></button>
+    <button id="nav-vault" onclick="switchTab('vault')">🔒<span>ካዝና</span></button>
+  </nav>
+
+  <script>
+    const DB_NAME = 'vaultix_db_v1';
+    const STORE = 'files';
+    let db = null, items = [], activeCat = 'all', pin = '', vaultMode = 'locked';
+    let currentViewerItem = null;
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2200);
+    }
+
+    function fmtBytes(b) {
+      if (!b) return '0 B';
+      const u = ['B','KB','MB','GB','TB'];
+      const i = Math.floor(Math.log(b)/Math.log(1024));
+      return (b/Math.pow(1024,i)).toFixed(1) + ' ' + u[i];
+    }
+
+    function detectCat(mime, name) {
+      const m = (mime || '').toLowerCase();
+      const n = (name || '').toLowerCase();
+      if (m.startsWith('image/')) return 'photo';
+      if (m.startsWith('video/')) return 'video';
+      if (m.startsWith('audio/')) return 'audio';
+      if (n.endsWith('.apk')) return 'apk';
+      return 'doc';
+    }
+
+    function openDB() {
+      return new Promise((res, rej) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+        };
+        req.onsuccess = e => { db = e.target.result; res(db); };
+        req.onerror = e => rej(e);
+      });
+    }
+
+    function loadAllItems() {
+      return new Promise(res => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => { items = req.result || []; res(items); };
+      });
+    }
+
+    function putItem(item) {
+      return new Promise(res => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(item).onsuccess = () => res();
+      });
+    }
+
+    function deleteItemDB(id) {
+      return new Promise(res => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id).onsuccess = () => res();
+      });
+    }
+
+    function loadStorage() {
+      try {
+        if (window.VaultixStorage && typeof window.VaultixStorage.getStorageJson === 'function') {
+          const s = JSON.parse(window.VaultixStorage.getStorageJson());
+          if (s.total > 0) {
+            const pct = Math.min(100, Math.round((s.used / s.total) * 100));
+            document.getElementById('storageText').textContent = `${fmtBytes(s.used)} / ${fmtBytes(s.total)}`;
+            document.getElementById('storageBar').style.width = pct + '%';
+            document.getElementById('usedText').textContent = `Used: ${fmtBytes(s.used)}`;
+            document.getElementById('freeText').textContent = `Free: ${fmtBytes(s.free)}`;
+            return;
+          }
+        }
+      } catch (e) {}
+      document.getElementById('storageText').textContent = 'Browser Mode';
+    }
+
+    async function handlePickedFiles(e, locked = false) {
+      const picked = Array.from(e.target.files || []);
+      for (const file of picked) {
+        const buf = await file.arrayBuffer();
+        await putItem({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: file.name,
+          mime: file.type || 'application/octet-stream',
+          cat: detectCat(file.type, file.name),
+          size: file.size,
+          locked,
+          data: buf
+        });
+      }
+      e.target.value = '';
+      await loadAllItems();
+      renderLists();
+      toast(`${picked.length} ፋይል ተጨምሯል`);
+    }
+
+    async function toggleLock(id) {
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      item.locked = !item.locked;
+      await putItem(item);
+      await loadAllItems();
+      renderLists();
+      toast(item.locked ? 'ወደ ካዝና ገብቷል' : 'ከካዝና ወጥቷል');
+    }
+
+    async function removeItem(id) {
+      await deleteItemDB(id);
+      await loadAllItems();
+      renderLists();
+      toast('ተሰርዟል');
+    }
+
+    function openViewer(item) {
+      currentViewerItem = item;
+      const blob = new Blob([item.data], { type: item.mime });
+      const url = URL.createObjectURL(blob);
+      document.getElementById('viewerTitle').textContent = item.name;
+      const body = document.getElementById('viewerBody');
+
+      if (item.cat === 'photo') {
+        body.innerHTML = `<img src="${url}" />`;
+      } else if (item.cat === 'video') {
+        body.innerHTML = `<video src="${url}" controls autoplay></video>`;
+      } else if (item.cat === 'audio') {
+        body.innerHTML = `<audio src="${url}" controls autoplay></audio>`;
+      } else {
+        body.innerHTML = `<p style="padding:18px; color:var(--muted); font-size:13px;">${item.name} (${fmtBytes(item.size)}) — ለማየት ከታች ያለውን "አውርድ" ይጫኑ።</p>`;
+      }
+
+      document.getElementById('downloadBtn').onclick = () => {
+        const a = document.createElement('a');
+        a.href = url; a.download = item.name; a.click();
+      };
+      document.getElementById('viewerModal').classList.add('open');
+
+      if (!item.locked) {
+        try {
+          if (window.VaultixAds && typeof window.VaultixAds.onFileOpened === 'function') {
+            window.VaultixAds.onFileOpened();
+          }
+        } catch (e) {}
+      }
+    }
+
+    function closeViewer() {
+      document.getElementById('viewerModal').classList.remove('open');
+      document.getElementById('viewerBody').innerHTML = '';
+      currentViewerItem = null;
+    }
+
+    function renderCats() {
+      const cats = [
+        ['all','ሁሉም','📂'],['photo','ፎቶ','🖼️'],['video','ቪዲዮ','🎬'],
+        ['audio','ድምጽ','🎵'],['doc','ሰነድ','📄'],['apk','APK','📦']
+      ];
+      document.getElementById('catGrid').innerHTML = cats.map(([id, name, icon]) =>
+        `<div class="cat ${activeCat===id?'active':''}" onclick="setCat('${id}')">${icon}<div style="font-size:12px;margin-top:4px;">${name}</div></div>`
+      ).join('');
+    }
+
+    function setCat(c) { activeCat = c; renderCats(); renderLists(); }
+
+    function renderRow(item, inVault) {
+      return `
+        <div class="file-item">
+          <div class="file-left" onclick='openViewer(items.find(x=>x.id==="${item.id}"))'>
+            <div style="font-size:20px;">${item.cat==='photo'?'🖼️':item.cat==='video'?'🎬':item.cat==='audio'?'🎵':'📄'}</div>
+            <div style="min-width:0;">
+              <div class="file-name">${item.name}</div>
+              <div class="file-meta">${fmtBytes(item.size)}</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost" onclick="toggleLock('${item.id}')">${inVault?'አውጣ':'🔒'}</button>
+            <button class="btn btn-danger" onclick="removeItem('${item.id}')">🗑️</button>
+          </div>
+        </div>`;
+    }
+
+    function renderLists() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const locked = items.filter(x => x.locked);
+      document.getElementById('vaultCountText').textContent = `${locked.length} የተቆለፉ ፋይሎች`;
+
+      const normal = items.filter(x => !x.locked && (activeCat==='all' || x.cat===activeCat) && x.name.toLowerCase().includes(q));
+      document.getElementById('homeFiles').innerHTML = normal.length
+        ? normal.map(x => renderRow(x, false)).join('')
+        : `<p style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">"+ ፋይል ጨምር" በመጫን ከስልክህ ፋይል አስገባ</p>`;
+
+      if (vaultMode === 'real') {
+        document.getElementById('vaultFiles').innerHTML = locked.length
+          ? locked.map(x => renderRow(x, true)).join('')
+          : `<p style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">ካዝናው ባዶ ነው</p>`;
+      } else if (vaultMode === 'decoy') {
+        document.getElementById('vaultFiles').innerHTML = `<p style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">Demo_Note.txt (Decoy Mode)</p>`;
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + tab).classList.add('active');
+      document.getElementById('nav-' + tab).classList.add('active');
+      renderLists();
+    }
+
+    function pressPin(n) {
+      if (pin.length >= 4) return;
+      pin += n;
+      document.querySelectorAll('#pinDots .dot').forEach((d,i)=>d.classList.toggle('filled', i<pin.length));
+      if (pin.length === 4) {
+        setTimeout(() => {
+          if (pin === '1234') {
+            vaultMode = 'real';
+            document.getElementById('vaultTitle').textContent = '🔒 ዋና ካዝና';
+            document.getElementById('vaultPinBox').style.display = 'none';
+            document.getElementById('vaultPanel').style.display = 'block';
+            renderLists();
+          } else if (pin === '9999') {
+            vaultMode = 'decoy';
+            document.getElementById('vaultTitle').textContent = '📂 Decoy ካዝና';
+            document.getElementById('vaultPinBox').style.display = 'none';
+            document.getElementById('vaultPanel').style.display = 'block';
+            renderLists();
+          } else {
+            toast('የተሳሳተ PIN (1234 ወይም 9999)');
+          }
+          pin = '';
+          document.querySelectorAll('#pinDots .dot').forEach(d=>d.classList.remove('filled'));
+        }, 150);
+      }
+    }
+    function clearPin(){ pin=''; document.querySelectorAll('#pinDots .dot').forEach(d=>d.classList.remove('filled')); }
+    function delPin(){ pin=pin.slice(0,-1); document.querySelectorAll('#pinDots .dot').forEach((d,i)=>d.classList.toggle('filled', i<pin.length)); }
+    function lockVault(){ vaultMode='locked'; document.getElementById('vaultPanel').style.display='none'; document.getElementById('vaultPinBox').style.display='block'; }
+
+    (async function init(){
+      await openDB();
+      await loadAllItems();
+      loadStorage();
+      renderCats();
+      renderLists();
+    })();
+  </script>
 </body>
 </html>
