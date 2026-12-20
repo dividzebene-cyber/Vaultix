@@ -2,6 +2,7 @@ package com.vaultix.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,6 +12,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Base64;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -30,12 +32,11 @@ import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.appopen.AppOpenAd;
-import com.google.android.gms.ads.interstitial.InterstitialAd;
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -48,23 +49,18 @@ public class MainActivity extends AppCompatActivity {
     private static final String ASSET_BASE = "file:///android_asset/";
     private static final String ASSET_HOME = ASSET_BASE + "index.html";
 
+    // Test ID. Replace with your real App Open ad unit ID before release.
+    private static final String APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921";
+    // Show the app-open ad only if it loads within this time after launch.
+    private static final long APP_OPEN_MAX_WAIT_MS = 5000L;
+
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
 
     private AppOpenAd appOpenAd;
-    private InterstitialAd interstitialAd;
-
     private boolean isShowingAd = false;
     private boolean appOpenShownThisSession = false;
-
-    private int fileOpenCount = 0;
-    private long lastInterstitialTimeMs = 0L;
-
-    private static final long INTERSTITIAL_COOLDOWN_MS = 3 * 60 * 1000L;
-    private static final int FILE_OPEN_THRESHOLD = 5;
-
-    private static final String APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921";
-    private static final String INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712";
+    private long startTimeMs;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -72,9 +68,7 @@ public class MainActivity extends AppCompatActivity {
                 Uri[] results = null;
                 if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
                     String dataString = result.getData().getDataString();
-                    if (dataString != null) {
-                        results = new Uri[]{Uri.parse(dataString)};
-                    }
+                    if (dataString != null) results = new Uri[]{Uri.parse(dataString)};
                 }
                 filePathCallback.onReceiveValue(results);
                 filePathCallback = null;
@@ -83,11 +77,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        startTimeMs = SystemClock.elapsedRealtime();
 
-        MobileAds.initialize(this, status -> {
-            loadAppOpenAd();
-            loadInterstitialAd();
-        });
+        // Hides the vault from screenshots and the recent-apps preview.
+        // Remove this line if you need screenshots for the Play Store listing.
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+
+        MobileAds.initialize(this, status -> loadAppOpenAd());
 
         FrameLayout root = new FrameLayout(this);
 
@@ -95,31 +91,27 @@ public class MainActivity extends AppCompatActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
+        // android_asset pages still load; these block everything else.
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String url = request.getUrl().toString();
-                return !url.startsWith(ASSET_BASE);
+                return !request.getUrl().toString().startsWith(ASSET_BASE);
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
-            public boolean onShowFileChooser(
-                    WebView view,
-                    ValueCallback<Uri[]> callback,
-                    FileChooserParams fileChooserParams
-            ) {
-                if (filePathCallback != null) {
-                    filePathCallback.onReceiveValue(null);
-                }
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                 filePathCallback = callback;
-                Intent intent = fileChooserParams.createIntent();
                 try {
-                    fileChooserLauncher.launch(intent);
+                    fileChooserLauncher.launch(params.createIntent());
                 } catch (Exception e) {
                     filePathCallback = null;
                     return false;
@@ -128,15 +120,11 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.addJavascriptInterface(new AdBridge(), "VaultixAds");
         webView.addJavascriptInterface(new StorageBridge(), "VaultixStorage");
         webView.loadUrl(ASSET_HOME);
 
         root.addView(webView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -152,31 +140,49 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (webView != null) webView.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.removeJavascriptInterface("VaultixStorage");
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+
+    /* ---------------- App-open ad (only ad in the app) ---------------- */
+
     private void loadAppOpenAd() {
-        AppOpenAd.load(
-                this,
-                APP_OPEN_ID,
-                new AdRequest.Builder().build(),
+        AppOpenAd.load(this, APP_OPEN_ID, new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback() {
                     @Override
                     public void onAdLoaded(@NonNull AppOpenAd ad) {
                         appOpenAd = ad;
-                        if (!appOpenShownThisSession && !isShowingAd) {
-                            showAppOpenAdOnce();
-                        }
+                        boolean inTime = SystemClock.elapsedRealtime() - startTimeMs <= APP_OPEN_MAX_WAIT_MS;
+                        if (inTime && !appOpenShownThisSession && !isShowingAd) showAppOpenAdOnce();
                     }
 
                     @Override
                     public void onAdFailedToLoad(@NonNull LoadAdError error) {
                         appOpenAd = null;
                     }
-                }
-        );
+                });
     }
 
     private void showAppOpenAdOnce() {
         if (appOpenAd == null || isShowingAd || appOpenShownThisSession) return;
-
         appOpenAd.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
             public void onAdShowedFullScreenContent() {
@@ -196,82 +202,78 @@ public class MainActivity extends AppCompatActivity {
                 appOpenAd = null;
             }
         });
-
         appOpenAd.show(this);
     }
 
-    private void loadInterstitialAd() {
-        InterstitialAd.load(
-                this,
-                INTERSTITIAL_ID,
-                new AdRequest.Builder().build(),
-                new InterstitialAdLoadCallback() {
-                    @Override
-                    public void onAdLoaded(@NonNull InterstitialAd ad) {
-                        interstitialAd = ad;
-                    }
-
-                    @Override
-                    public void onAdFailedToLoad(@NonNull LoadAdError error) {
-                        interstitialAd = null;
-                    }
-                }
-        );
-    }
-
-    public class AdBridge {
-        @JavascriptInterface
-        public void onFileOpened() {
-            runOnUiThread(() -> {
-                fileOpenCount++;
-                long now = SystemClock.elapsedRealtime();
-                boolean cooldownPassed = (now - lastInterstitialTimeMs) >= INTERSTITIAL_COOLDOWN_MS;
-
-                if (!isShowingAd
-                        && interstitialAd != null
-                        && fileOpenCount >= FILE_OPEN_THRESHOLD
-                        && cooldownPassed) {
-
-                    fileOpenCount = 0;
-                    lastInterstitialTimeMs = now;
-
-                    interstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
-                        @Override
-                        public void onAdShowedFullScreenContent() {
-                            isShowingAd = true;
-                        }
-
-                        @Override
-                        public void onAdDismissedFullScreenContent() {
-                            isShowingAd = false;
-                            interstitialAd = null;
-                            loadInterstitialAd();
-                        }
-
-                        @Override
-                        public void onAdFailedToShowFullScreenContent(@NonNull AdError error) {
-                            isShowingAd = false;
-                            interstitialAd = null;
-                            loadInterstitialAd();
-                        }
-                    });
-
-                    interstitialAd.show(MainActivity.this);
-                }
-            });
-        }
-    }
+    /* ---------------- Storage bridge ---------------- */
 
     public class StorageBridge {
+
+        private File vaultDir() {
+            return new File(getFilesDir(), "vault_store");
+        }
+
+        private String safeName(String id, String name) {
+            return id.replaceAll("[^a-zA-Z0-9_-]", "_") + "_" + name.replaceAll("[^a-zA-Z0-9._-]", "_");
+        }
+
+        // Only allow paths inside shared storage (blocks access to the app's own private files).
+        private boolean isInsideSharedStorage(File f) {
+            try {
+                String root = Environment.getExternalStorageDirectory().getCanonicalPath();
+                return f.getCanonicalPath().startsWith(root + File.separator);
+            } catch (IOException e) {
+                return false;
+            }
+        }
+
+        private void copy(File src, File dst) throws IOException {
+            try (InputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dst)) {
+                byte[] buf = new byte[32768];
+                int r;
+                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                out.flush();
+            }
+        }
+
+        private File uniqueTarget(File t) {
+            if (!t.exists()) return t;
+            String n = t.getName();
+            int dot = n.lastIndexOf('.');
+            String base = dot > 0 ? n.substring(0, dot) : n;
+            String ext = dot > 0 ? n.substring(dot) : "";
+            for (int i = 1; i < 1000; i++) {
+                File c = new File(t.getParentFile(), base + " (" + i + ")" + ext);
+                if (!c.exists()) return c;
+            }
+            return t;
+        }
+
+        private void refreshGallery(String path) {
+            MediaScannerConnection.scanFile(MainActivity.this, new String[]{path}, null, null);
+        }
+
+        private String readBase64(File f, long maxBytes) {
+            if (!f.exists() || !f.canRead() || f.length() > maxBytes) return "";
+            try (InputStream in = new FileInputStream(f); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[16384];
+                int r;
+                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public String getStorageJson() {
             try {
-                File dataDir = Environment.getExternalStorageDirectory();
-                StatFs stat = new StatFs(dataDir.getPath());
+                StatFs stat = new StatFs(Environment.getExternalStorageDirectory().getPath());
                 long total = stat.getTotalBytes();
                 long free = stat.getAvailableBytes();
                 long used = Math.max(0L, total - free);
-                return "{\"total\":" + total + ",\"used\":" + used + ",\"free\":" + free + ",\"hasAccess\":" + hasAllFilesAccess() + "}";
+                return "{\"total\":" + total + ",\"used\":" + used + ",\"free\":" + free
+                        + ",\"hasAccess\":" + hasAllFilesAccess() + "}";
             } catch (Exception e) {
                 return "{\"total\":0,\"used\":0,\"free\":0,\"hasAccess\":false}";
             }
@@ -279,9 +281,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public boolean hasAllFilesAccess() {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                return Environment.isExternalStorageManager();
-            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return Environment.isExternalStorageManager();
             return true;
         }
 
@@ -297,7 +297,7 @@ public class MainActivity extends AppCompatActivity {
                 } catch (Exception ignored) {
                     try {
                         startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-                    } catch (Exception ignored2) {}
+                    } catch (Exception ignored2) { }
                 }
             });
         }
@@ -306,42 +306,44 @@ public class MainActivity extends AppCompatActivity {
         public String scanMediaFiles(String filterCat) {
             JSONArray arr = new JSONArray();
             if (!hasAllFilesAccess()) return "[]";
+            if (filterCat == null) filterCat = "all";
 
-            File root = Environment.getExternalStorageDirectory();
             List<File> found = new ArrayList<>();
-            walkFiles(root, found, 0, 450);
+            walkFiles(Environment.getExternalStorageDirectory(), found, 0, 1500, filterCat);
             found.sort(Comparator.comparingLong(File::lastModified).reversed());
 
-            for (File f : found) {
-                String cat = detectCat(f.getName());
-                if (!"all".equals(filterCat) && !filterCat.equals(cat)) continue;
+            int limit = Math.min(found.size(), 450);
+            for (int i = 0; i < limit; i++) {
+                File f = found.get(i);
                 try {
                     JSONObject o = new JSONObject();
                     o.put("path", f.getAbsolutePath());
                     o.put("name", f.getName());
-                    o.put("cat", cat);
+                    o.put("cat", detectCat(f.getName()));
                     o.put("size", f.length());
                     o.put("modified", f.lastModified());
                     arr.put(o);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { }
             }
             return arr.toString();
         }
 
-        private void walkFiles(File dir, List<File> out, int depth, int maxItems) {
+        private void walkFiles(File dir, List<File> out, int depth, int maxItems, String filterCat) {
             if (dir == null || !dir.exists() || !dir.canRead() || out.size() >= maxItems || depth > 5) return;
             File[] list = dir.listFiles();
             if (list == null) return;
             for (File f : list) {
                 if (out.size() >= maxItems) break;
-                if (f.getName().startsWith(".")) continue;
+                String n = f.getName();
+                if (n.startsWith(".")) continue;
                 if (f.isDirectory()) {
-                    walkFiles(f, out, depth + 1, maxItems);
+                    if (depth == 0 && n.equals("Android")) continue; // other apps' private data
+                    walkFiles(f, out, depth + 1, maxItems, filterCat);
                 } else if (f.isFile() && f.length() > 0) {
-                    String cat = detectCat(f.getName());
-                    if (!"other".equals(cat)) {
-                        out.add(f);
-                    }
+                    String cat = detectCat(n);
+                    if ("other".equals(cat)) continue;
+                    if (!"all".equals(filterCat) && !filterCat.equals(cat)) continue;
+                    out.add(f);
                 }
             }
         }
@@ -359,75 +361,63 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public String readFileBase64(String path, long maxBytes) {
             File f = new File(path);
-            if (!f.exists() || !f.canRead() || f.length() > maxBytes) return "";
-            try (InputStream in = new FileInputStream(f); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buf = new byte[16384];
-                int r;
-                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
-            } catch (Exception e) {
-                return "";
-            }
+            if (!isInsideSharedStorage(f)) return "";
+            return readBase64(f, Math.min(maxBytes, 12L * 1024 * 1024));
         }
 
         @JavascriptInterface
         public boolean moveToVaultAndDeleteSource(String sourcePath, String vaultId, String fileName) {
             File src = new File(sourcePath);
-            if (!src.exists() || !src.canRead()) return false;
-            File vaultDir = new File(getFilesDir(), "vault_store");
-            if (!vaultDir.exists() && !vaultDir.mkdirs()) return false;
-            File dst = new File(vaultDir, vaultId + "_" + fileName.replaceAll("[^a-zA-Z0-9._-]", "_"));
+            if (!isInsideSharedStorage(src) || !src.exists() || !src.canRead()) return false;
+            File dir = vaultDir();
+            if (!dir.exists() && !dir.mkdirs()) return false;
+            File dst = new File(dir, safeName(vaultId, fileName));
 
-            try (InputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dst)) {
-                byte[] buf = new byte[32768];
-                int r;
-                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-                out.flush();
+            try {
+                copy(src, dst);
             } catch (Exception e) {
                 if (dst.exists()) dst.delete();
                 return false;
             }
-            return src.delete();
+            if (dst.length() != src.length()) { dst.delete(); return false; }
+            if (!src.delete()) {
+                dst.delete(); // do not leave a duplicate if the original could not be removed
+                return false;
+            }
+            refreshGallery(sourcePath);
+            return true;
         }
 
         @JavascriptInterface
         public String readVaultFileBase64(String vaultId, String fileName) {
-            File vaultDir = new File(getFilesDir(), "vault_store");
-            File f = new File(vaultDir, vaultId + "_" + fileName.replaceAll("[^a-zA-Z0-9._-]", "_"));
-            if (!f.exists()) return "";
-            try (InputStream in = new FileInputStream(f); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buf = new byte[16384];
-                int r;
-                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
-            } catch (Exception e) {
-                return "";
-            }
+            return readBase64(new File(vaultDir(), safeName(vaultId, fileName)), 12L * 1024 * 1024);
         }
 
         @JavascriptInterface
         public boolean restoreFromVault(String vaultId, String fileName, String targetPath) {
-            File vaultDir = new File(getFilesDir(), "vault_store");
-            File src = new File(vaultDir, vaultId + "_" + fileName.replaceAll("[^a-zA-Z0-9._-]", "_"));
+            File src = new File(vaultDir(), safeName(vaultId, fileName));
             if (!src.exists()) return false;
-            File dst = new File(targetPath);
-            if (dst.getParentFile() != null && !dst.getParentFile().exists()) dst.getParentFile().mkdirs();
+            File target = new File(targetPath);
+            if (!isInsideSharedStorage(target)) return false;
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) return false;
+            File dst = uniqueTarget(target); // never overwrite an existing file
 
-            try (InputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dst)) {
-                byte[] buf = new byte[32768];
-                int r;
-                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-                out.flush();
+            try {
+                copy(src, dst);
             } catch (Exception e) {
+                if (dst.exists()) dst.delete();
                 return false;
             }
-            return src.delete();
+            if (dst.length() != src.length()) { dst.delete(); return false; }
+            src.delete();
+            refreshGallery(dst.getAbsolutePath());
+            return true;
         }
 
         @JavascriptInterface
         public boolean deleteVaultFile(String vaultId, String fileName) {
-            File vaultDir = new File(getFilesDir(), "vault_store");
-            File f = new File(vaultDir, vaultId + "_" + fileName.replaceAll("[^a-zA-Z0-9._-]", "_"));
+            File f = new File(vaultDir(), safeName(vaultId, fileName));
             return !f.exists() || f.delete();
         }
     }
