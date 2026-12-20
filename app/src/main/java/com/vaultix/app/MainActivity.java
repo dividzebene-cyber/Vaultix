@@ -148,7 +148,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (webView != null) webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.evaluateJavascript(
+                    "if (window.onVaultixResume) { window.onVaultixResume(); }",
+                    null
+            );
+        }
     }
 
     @Override
