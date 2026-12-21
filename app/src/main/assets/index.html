@@ -14,7 +14,7 @@
     body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 84px; }
     header { position: sticky; top: 0; z-index: 10; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; background: rgba(11,18,32,.95); backdrop-filter: blur(8px); }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: .3px; }
-    .brand svg { width: 38px; height: 38px; }
+    .brand img { width: 46px; height: 46px; object-fit: contain; }
     .btn { background: var(--accent); color: #062521; border: none; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
     .btn-ghost { background: #2a3a5e; color: var(--text); }
     .btn-danger { background: var(--danger); color: #fff; }
@@ -26,7 +26,6 @@
     .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; }
     .muted { color: var(--muted); font-size: 12px; }
     .center { text-align: center; padding: 18px; }
-    .vault-box { background: linear-gradient(135deg, #312e81, #1e1b4b); border-color: #4f46e5; cursor: pointer; }
     .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 4px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); font-size: 13px; cursor: pointer; }
@@ -58,8 +57,8 @@
     .modal { position: fixed; inset: 0; background: rgba(2,6,23,.92); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
     .modal.open { display: flex; }
     .modal-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); width: 100%; max-width: 440px; padding: 14px; }
-    .modal-box img, .modal-box video { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 10px; background: #000; margin: 10px 0; }
-    .modal-box audio { width: 100%; margin: 12px 0; }
+    .zoomwrap { overflow: hidden; border-radius: 10px; background: #000; margin: 10px 0; touch-action: none; }
+    .zoomwrap img { display: block; width: 100%; max-height: 70vh; object-fit: contain; touch-action: none; }
     #mActions { display: flex; gap: 8px; justify-content: flex-end; }
     .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #052e16; padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700; display: none; z-index: 90; max-width: 90%; text-align: center; }
@@ -69,23 +68,9 @@
 <body>
   <header>
     <div class="brand">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/>
-          </linearGradient>
-        </defs>
-        <path d="M6 14a4 4 0 0 1 4-4h14l5 6h25a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#1d4ed8"/>
-        <g transform="rotate(-4 31 28)">
-          <rect x="13" y="13" width="36" height="30" rx="3" fill="#ffffff"/>
-          <rect x="19.5" y="17" width="24" height="3" rx="1.5" fill="#cbd5e1"/>
-          <rect x="19.5" y="21.5" width="14" height="2" rx="1" fill="#cbd5e1"/>
-        </g>
-        <path d="M6 28a4 4 0 0 1 4-4h44a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="url(#fg)"/>
-      </svg>
+      <img src="logo.png" alt="" />
       <span>Vaultix</span>
     </div>
-    <button class="btn" id="btnScan">🔄 Refresh</button>
   </header>
 
   <div id="toast" class="toast"></div>
@@ -105,14 +90,6 @@
         <div class="row-between"><strong>Internal storage</strong><span id="stAll" class="muted">Loading...</span></div>
         <div class="bar"><div id="stBar"></div></div>
         <div class="row-between muted"><span id="stUsed">Used: -</span><span id="stFree">Free: -</span></div>
-      </div>
-
-      <div class="card vault-box row-between" id="vaultCard">
-        <div>
-          <h4>🔒 Private vault</h4>
-          <p class="muted">Protected by your PIN</p>
-        </div>
-        <button class="btn">Open</button>
       </div>
 
       <div class="chips" id="cats"></div>
@@ -145,6 +122,7 @@
             <button class="btn btn-ghost" id="btnLock">Lock</button>
           </div>
         </div>
+        <p class="muted" style="margin-bottom:8px;">Tap to open. Press and hold to select several files.</p>
         <div id="vaultGrid" class="gallery"></div>
         <div id="vEmpty" class="muted center" style="display:none;"></div>
       </div>
@@ -155,6 +133,8 @@
     <strong id="selCount">0 selected</strong>
     <div class="actions">
       <button class="btn" id="btnLockSel">🔒 Lock</button>
+      <button class="btn" id="btnRestoreSel" style="display:none;">Restore</button>
+      <button class="btn btn-danger" id="btnDeleteSel" style="display:none;">🗑️ Delete</button>
       <button class="btn btn-ghost" id="btnCancelSel">Cancel</button>
     </div>
   </div>
@@ -196,12 +176,14 @@
     let vaultFiles = load(VAULT_KEY, '[]');
     let cfg = load(CFG_KEY, '{}');
     let cat = 'all', pin = '', mode = 'locked';
-    let stage = 'enter', firstPin = '', fails = 0, blockedUntil = 0;
+    // PIN attempt counter and lockout time are saved in cfg, so closing the app does not reset them.
+    let stage = 'enter', firstPin = '', fails = Number(cfg.fails || 0), blockedUntil = Number(cfg.blockedUntil || 0);
     let media = [], mediaDone = false, loadingMedia = false;
     let selecting = false;
     const sel = new Set();
     let permDenied = false, busy = false, suppressLock = false;
     let pendingLockMeta = {}, pendingLockKeys = {};
+    let restoreLeft = 0, restoredOk = 0;
     const thumbs = {}, asked = {}, observers = {};
     let longFired = false, pressTimer = null, confirmCb = null;
 
@@ -233,11 +215,6 @@
     const EXT_ICONS = { pdf: '📕', apk: '📦', doc: '📄', docx: '📄', txt: '📄', rtf: '📄', xls: '📊', xlsx: '📊', csv: '📊', ppt: '📽️', pptx: '📽️', zip: '🗜️', rar: '🗜️', '7z': '🗜️' };
     const extOf = name => (String(name).split('.').pop() || '').toLowerCase();
     const extIcon = name => EXT_ICONS[extOf(name)] || '📎';
-    const MIME = {
-      mp4: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', '3gp': 'video/3gpp', mov: 'video/quicktime',
-      mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg'
-    };
-    const mimeOf = (name, kind) => MIME[extOf(name)] || (kind === 'video' ? 'video/mp4' : 'audio/mpeg');
 
     function cyrb53(str, seed) {
       seed = seed || 0;
@@ -362,7 +339,7 @@
       }).join('');
     }
 
-    /* ---------- Tile interaction ---------- */
+    /* ---------- Tile interaction (Files tab and Vault tab) ---------- */
     function bindGrid(el) {
       el.addEventListener('click', function (e) {
         const t = e.target.closest('.tile'); if (!t) return;
@@ -380,13 +357,11 @@
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     }
     function tileTap(t) {
+      if (selecting) { toggleSel(t.dataset.key, t); return; }
       const i = +t.dataset.i;
-      if (t.dataset.src === 'm') {
-        if (selecting) toggleSel(t.dataset.key, t); else openDeviceItem(media[i]);
-      } else openVaultItem(vaultFiles[i]);
+      if (t.dataset.src === 'm') openDeviceItem(media[i]); else openVaultItem(vaultFiles[i]);
     }
     function tileLong(t) {
-      if (t.dataset.src !== 'm') return;
       if (!selecting) { selecting = true; document.body.classList.add('selecting'); }
       if (!sel.has(t.dataset.key)) toggleSel(t.dataset.key, t);
     }
@@ -397,6 +372,10 @@
       updateSelUI();
     }
     function updateSelUI() {
+      const inVault = $('v-vault').classList.contains('active');
+      $('btnLockSel').style.display = inVault ? 'none' : '';
+      $('btnRestoreSel').style.display = inVault ? '' : 'none';
+      $('btnDeleteSel').style.display = inVault ? '' : 'none';
       $('selBar').classList.toggle('open', selecting && sel.size > 0);
       $('selCount').textContent = sel.size + ' selected';
     }
@@ -404,7 +383,7 @@
       selecting = false; sel.clear();
       document.body.classList.remove('selecting');
       updateSelUI();
-      document.querySelectorAll('#gallery .tile.sel').forEach(function (t) { t.classList.remove('sel'); });
+      document.querySelectorAll('.tile.sel').forEach(function (t) { t.classList.remove('sel'); });
     }
 
     /* ---------- Dialogs ---------- */
@@ -429,17 +408,57 @@
     }
     function closeConfirm() { $('confirm').classList.remove('open'); confirmCb = null; }
 
+    /* ---------- Photo zoom: pinch with two fingers, drag when zoomed, double-tap to zoom ---------- */
+    function enableZoom(img) {
+      if (!img) return;
+      let sc = 1, tx = 0, ty = 0, d0 = 0, sc0 = 1;
+      const pts = new Map();
+      const apply = function () { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; };
+      img.addEventListener('pointerdown', function (e) {
+        img.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2) {
+          const v = Array.from(pts.values());
+          d0 = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) || 1;
+          sc0 = sc;
+        }
+      });
+      img.addEventListener('pointermove', function (e) {
+        if (!pts.has(e.pointerId)) return;
+        const prev = pts.get(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2) {
+          const v = Array.from(pts.values());
+          const d = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]);
+          sc = Math.min(6, Math.max(1, sc0 * d / d0));
+        } else if (sc > 1) {
+          tx += e.clientX - prev[0];
+          ty += e.clientY - prev[1];
+        }
+        if (sc === 1) { tx = 0; ty = 0; }
+        apply();
+      });
+      const up = function (e) { pts.delete(e.pointerId); };
+      img.addEventListener('pointerup', up);
+      img.addEventListener('pointercancel', up);
+      img.addEventListener('dblclick', function () {
+        sc = sc > 1 ? 1 : 2.5; tx = 0; ty = 0; apply();
+      });
+    }
+
     /* ---------- Device items ---------- */
     function openDeviceItem(m) {
       const n = NATIVE(); if (!n || !m) return;
       if (m.k === 'photo') {
         const b64 = n.readPhotoBase64(m.id);
         if (!b64) { toast('Cannot open this photo', true); return; }
-        showModal(m.n, '<img src="data:image/jpeg;base64,' + b64 + '" alt="" />', [
+        showModal(m.n, '<div class="zoomwrap"><img id="zimg" src="data:image/jpeg;base64,' + b64 + '" alt="" /></div>', [
           { label: '🔒 Lock', cls: 'btn', fn: function () { closeModal(); sel.clear(); sel.add('m:' + m.k + ':' + m.id); lockSelected(); } }
         ]);
+        enableZoom($('zimg'));
       } else {
-        n.openExternal(m.k, m.id);
+        // Video and audio play inside Vaultix (PlayerActivity)
+        n.playMedia(m.k, m.id, m.n);
       }
     }
 
@@ -480,46 +499,66 @@
     /* ---------- Vault items ---------- */
     function openVaultItem(f) {
       const n = NATIVE(); if (!n || !f) return;
+      if (f.kind === 'video' || f.kind === 'audio') {
+        // Plays inside Vaultix; do not auto-lock the vault while the player is open.
+        suppressLock = true;
+        n.playVault(f.id, f.kind, f.name);
+        return;
+      }
       let body = '';
       if (f.kind === 'photo') {
         const b = n.readVaultPhotoBase64(f.id);
         if (!b) { toast('Cannot open this photo', true); return; }
-        body = '<img src="data:image/jpeg;base64,' + b + '" alt="" />';
-      } else if (f.kind === 'video' || f.kind === 'audio') {
-        const b = n.readVaultMediaBase64(f.id, 16 * 1024 * 1024);
-        if (!b) { toast('Too large to preview here. Restore it to play it.', true); return; }
-        const url = 'data:' + mimeOf(f.name, f.kind) + ';base64,' + b;
-        body = f.kind === 'video' ? '<video src="' + url + '" controls playsinline></video>' : '<audio src="' + url + '" controls></audio>';
+        body = '<div class="zoomwrap"><img id="zimg" src="data:image/jpeg;base64,' + b + '" alt="" /></div>';
       } else {
         body = '<p class="muted" style="padding:18px 0;">' + extIcon(f.name) + ' ' + esc(f.name) + '<br>No preview available. Restore it to open it.</p>';
       }
       showModal(f.name, body, [
-        { label: 'Restore', cls: 'btn btn-ghost', fn: function () { closeModal(); restoreVaultFile(f.id); } },
-        { label: '🗑️ Delete', cls: 'btn btn-danger', fn: function () { closeModal(); deleteVaultItem(f.id); } }
+        { label: 'Restore', cls: 'btn btn-ghost', fn: function () { closeModal(); restoreIds([f.id]); } },
+        { label: '🗑️ Delete', cls: 'btn btn-danger', fn: function () { closeModal(); deleteVaultIds([f.id]); } }
       ]);
+      if (f.kind === 'photo') enableZoom($('zimg'));
     }
-    function restoreVaultFile(id) {
-      const f = vaultFiles.find(function (x) { return x.id === id; }), n = NATIVE();
-      if (!f || !n || busy) return;
-      busy = true; toast('Restoring...');
-      n.restoreMedia(f.id, f.name, f.kind || 'other', f.rel || '');
-    }
-    window.onRestoreResult = function (id, ok) {
-      busy = false;
-      if (!ok) { toast('Could not restore this file', true); return; }
-      vaultFiles = vaultFiles.filter(function (x) { return x.id !== id; });
-      saveVault(); renderVault();
-      toast('Restored to your phone');
-    };
-    function deleteVaultItem(id) {
-      const n = NATIVE(); if (!n) return;
-      ask('Delete this file permanently? This cannot be undone.', 'Delete', function () {
-        n.deleteVaultFile(id);
-        vaultFiles = vaultFiles.filter(function (x) { return x.id !== id; });
-        saveVault(); renderVault();
-        toast('Deleted from vault');
+
+    // Restore one or many vault files back to the phone.
+    function restoreIds(ids) {
+      const n = NATIVE();
+      if (!n || busy || !ids.length) return;
+      busy = true; restoreLeft = ids.length; restoredOk = 0;
+      toast('Restoring...');
+      ids.forEach(function (id) {
+        const f = vaultFiles.find(function (x) { return x.id === id; });
+        if (!f) { window.onRestoreResult(id, false); return; }
+        n.restoreMedia(f.id, f.name, f.kind || 'other', f.rel || '');
       });
     }
+    window.onRestoreResult = function (id, ok) {
+      if (ok) {
+        vaultFiles = vaultFiles.filter(function (x) { return x.id !== id; });
+        restoredOk++;
+      }
+      restoreLeft--;
+      if (restoreLeft <= 0) {
+        restoreLeft = 0; busy = false;
+        saveVault(); exitSelect(); renderVault();
+        if (restoredOk) toast(restoredOk + (restoredOk === 1 ? ' file restored to your phone' : ' files restored to your phone'));
+        else toast('Could not restore', true);
+        restoredOk = 0;
+      }
+    };
+
+    // Delete one or many vault files for good.
+    function deleteVaultIds(ids) {
+      const n = NATIVE();
+      if (!n || !ids.length) return;
+      ask('Delete ' + ids.length + (ids.length === 1 ? ' file' : ' files') + ' permanently? This cannot be undone.', 'Delete', function () {
+        const gone = new Set(ids.filter(function (id) { return n.deleteVaultFile(id); }));
+        vaultFiles = vaultFiles.filter(function (x) { return !gone.has(x.id); });
+        saveVault(); exitSelect(); renderVault();
+        if (gone.size) toast('Deleted from vault'); else toast('Could not delete', true);
+      });
+    }
+
     window.onFilesAdded = function (list) {
       suppressLock = false;
       list = list || [];
@@ -581,6 +620,7 @@
     }
     function lockVault() {
       mode = 'locked'; pin = ''; firstPin = '';
+      exitSelect();
       $('vaultBox').style.display = 'none';
       $('vaultGrid').innerHTML = '';
       $('pinCard').style.display = 'block';
@@ -599,12 +639,16 @@
       if (stage === 'enter') {
         if (Date.now() < blockedUntil) { toast('Too many attempts. Try again in ' + Math.ceil((blockedUntil - Date.now()) / 1000) + 's', true); return; }
         const h = hashPin(p);
-        if (h === cfg.real) { fails = 0; showVault('real'); }
-        else if (cfg.decoy && h === cfg.decoy) { fails = 0; showVault('decoy'); }
+        if (h === cfg.real) { fails = 0; cfg.fails = 0; saveCfg(); showVault('real'); }
+        else if (cfg.decoy && h === cfg.decoy) { fails = 0; cfg.fails = 0; saveCfg(); showVault('decoy'); }
         else {
-          fails++;
-          if (fails >= 5) { blockedUntil = Date.now() + 30000; fails = 0; toast('Too many attempts. Wait 30 seconds.', true); }
-          else toast('Wrong PIN', true);
+          fails++; cfg.fails = fails;
+          if (fails >= 5) {
+            blockedUntil = Date.now() + 30000; fails = 0;
+            cfg.fails = 0; cfg.blockedUntil = blockedUntil;
+            toast('Too many attempts. Wait 30 seconds.', true);
+          } else toast('Wrong PIN', true);
+          saveCfg();
         }
       } else if (stage === 'create' || stage === 'decoy-create') {
         firstPin = p;
@@ -633,7 +677,6 @@
     }
 
     /* ---------- Events ---------- */
-    $('btnScan').onclick = function () { loadStorage(); updateAccessUI(); loadMedia(true); };
     $('btnPerm').onclick = function () { const n = NATIVE(); if (n) n.requestMediaAccess(); };
     $('permSettings').onclick = function () { const n = NATIVE(); if (n) n.openAppSettings(); };
     $('moreBtn').onclick = function () { loadMedia(false); };
@@ -642,10 +685,11 @@
     $('btnDecoy').onclick = startDecoySetup;
     $('btnAdd').onclick = function () { const n = NATIVE(); if (n) { suppressLock = true; n.pickFiles(); } };
     $('btnLockSel').onclick = lockSelected;
+    $('btnRestoreSel').onclick = function () { restoreIds(Array.from(sel).map(function (k) { return k.slice(2); })); };
+    $('btnDeleteSel').onclick = function () { deleteVaultIds(Array.from(sel).map(function (k) { return k.slice(2); })); };
     $('btnCancelSel').onclick = exitSelect;
     $('cNo').onclick = closeConfirm;
     $('cYes').onclick = function () { const cb = confirmCb; closeConfirm(); if (cb) cb(); };
-    $('vaultCard').onclick = function () { tab('vault'); };
     $('pad').onclick = function (e) { const b = e.target.closest('[data-k]'); if (b) keyIn(b.dataset.k); };
     document.querySelector('nav').onclick = function (e) { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); };
     $('cats').onclick = function (e) {
@@ -671,8 +715,11 @@
       if (document.hidden) {
         if (!suppressLock && !busy) lockVault();
       } else {
+        suppressLock = false;
+        loadStorage();
         updateAccessUI();
-        if (hasAccess() && !media.length && !loadingMedia && $('v-home').classList.contains('active')) loadMedia(true);
+        // Refresh the gallery automatically when you come back to the app.
+        if (hasAccess() && !selecting && !loadingMedia && $('v-home').classList.contains('active')) loadMedia(true);
       }
     });
 
