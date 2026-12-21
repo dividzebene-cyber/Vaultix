@@ -70,7 +70,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String ASSET_HOME = ASSET_BASE + "index.html";
 
     // ---- Ads ----
-    // false = real ads. Set to true while testing if you want Google's sample ads instead.
+    // false = real ads. Set to true while testing so you never tap your own real ads.
     private static final boolean USE_TEST_ADS = false;
     private static final String APP_OPEN_TEST_ID = "ca-app-pub-3940256099942544/9257395921";
     private static final String APP_OPEN_REAL_ID = "ca-app-pub-7108393771865616/7488725625";
@@ -438,6 +438,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /* ---------------- In-app player ---------------- */
+
+    private void openPlayer(Uri uri, String kind, String title) {
+        try {
+            Intent i = new Intent(this, PlayerActivity.class);
+            i.putExtra(PlayerActivity.EXTRA_URI, uri.toString());
+            i.putExtra(PlayerActivity.EXTRA_KIND, kind);
+            i.putExtra(PlayerActivity.EXTRA_TITLE, title);
+            startActivity(i);
+        } catch (Exception e) {
+            js("window.toastMsg && window.toastMsg('Cannot open the player', true)");
+        }
+    }
+
     /* ---------------- Lock / restore flow ---------------- */
 
     private void startDelete(final List<LockItem> items) {
@@ -689,20 +703,21 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        // Plays a video/audio from the phone gallery inside Vaultix.
         @JavascriptInterface
-        public void openExternal(final String kind, final long id) {
-            runOnUiThread(() -> {
-                try {
-                    Uri uri = ContentUris.withAppendedId(collection(kind), id);
-                    String type = getContentResolver().getType(uri);
-                    Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(uri, type != null ? type : ("video".equals(kind) ? "video/*" : "audio/*"));
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(i);
-                } catch (Exception e) {
-                    js("window.toastMsg && window.toastMsg('No app found to open this file', true)");
-                }
-            });
+        public void playMedia(final String kind, final long id, final String name) {
+            runOnUiThread(() -> openPlayer(ContentUris.withAppendedId(collection(kind), id), kind, name));
+        }
+
+        // Plays a video/audio stored in the vault inside Vaultix.
+        @JavascriptInterface
+        public void playVault(final String vid, final String kind, final String name) {
+            final File f = findVaultFile(vid);
+            if (f == null) {
+                js("window.toastMsg && window.toastMsg('File not found', true)");
+                return;
+            }
+            runOnUiThread(() -> openPlayer(Uri.fromFile(f), kind, name));
         }
 
         @JavascriptInterface
@@ -767,18 +782,6 @@ public class MainActivity extends AppCompatActivity {
                 if (f == null) return "";
                 Bitmap b = decodeFile(f, 1600);
                 return b == null ? "" : toBase64(b, 85);
-            } catch (Throwable t) {
-                return "";
-            }
-        }
-
-        @JavascriptInterface
-        public String readVaultMediaBase64(String vid, long maxBytes) {
-            File f = findVaultFile(vid);
-            if (f == null || f.length() > maxBytes) return "";
-            try (InputStream in = new FileInputStream(f); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                copyStream(in, out);
-                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
             } catch (Throwable t) {
                 return "";
             }
