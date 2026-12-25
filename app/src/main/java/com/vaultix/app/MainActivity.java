@@ -27,7 +27,6 @@ import android.provider.Settings;
 import android.util.Base64;
 import android.util.Size;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebChromeClient;
@@ -131,10 +130,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         startTimeMs = SystemClock.elapsedRealtime();
-
-        // Hides the vault from screenshots and the recent-apps preview.
-        // Remove this line if you need screenshots for the Play Store listing.
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
 
         MobileAds.initialize(this, status -> loadAppOpenAd());
 
