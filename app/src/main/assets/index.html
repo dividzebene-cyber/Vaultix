@@ -33,10 +33,11 @@
     .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .tile { position: relative; aspect-ratio: 1; background: var(--card); overflow: hidden; border-radius: 6px; cursor: pointer; }
     .tile .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; opacity: .55; }
-    .tile .tname { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 10px; line-height: 1.2; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
-    .tile .th { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-    .tile .badge { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px; }
-    .tile .chk { display: none; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #062521; font-size: 13px; font-weight: 800; align-items: center; justify-content: center; }
+    .tile .tname { position: absolute; left: 4px; right: 4px; bottom: 4px; font-size: 10px; line-height: 1.2; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; z-index: 2; }
+    .tile .th { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; }
+    .tile.has-thumb .ph { opacity: 0; }
+    .tile .badge { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px; z-index: 2; }
+    .tile .chk { display: none; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #062521; font-size: 13px; font-weight: 800; align-items: center; justify-content: center; z-index: 3; }
     .tile.sel { outline: 3px solid var(--accent); outline-offset: -3px; }
     .tile.sel .chk { display: flex; }
     body.selecting .tile:not(.sel) .chk { display: flex; background: rgba(0,0,0,.35); border: 2px solid #fff; color: transparent; }
@@ -54,11 +55,18 @@
     nav button.active { color: var(--accent); font-weight: 700; }
     #selBar { display: none; position: fixed; bottom: 66px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 456px; background: var(--card-2); border: 1px solid var(--accent); border-radius: 14px; padding: 10px 12px; z-index: 30; align-items: center; justify-content: space-between; gap: 8px; }
     #selBar.open { display: flex; }
-    .modal { position: fixed; inset: 0; background: rgba(2,6,23,.92); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+    .modal { position: fixed; inset: 0; background: rgba(2,6,23,.96); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
     .modal.open { display: flex; }
     .modal-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); width: 100%; max-width: 440px; padding: 14px; }
-    .zoomwrap { overflow: hidden; border-radius: 10px; background: #000; margin: 10px 0; touch-action: none; }
-    .zoomwrap img { display: block; width: 100%; max-height: 70vh; object-fit: contain; touch-action: none; }
+    .modal.fullscreen { padding: 0; background: #000; }
+    .modal.fullscreen .modal-box { max-width: 100vw; width: 100vw; height: 100vh; border: none; border-radius: 0; background: #000; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
+    .zoomwrap { position: relative; flex: 1; overflow: hidden; border-radius: 10px; background: #000; margin: 10px 0; touch-action: none; display: flex; align-items: center; justify-content: center; }
+    .modal.fullscreen .zoomwrap { margin: 8px 0; border-radius: 0; }
+    .zoomwrap img { display: block; width: 100%; height: 100%; max-height: 82vh; object-fit: contain; touch-action: none; }
+    .nav-arrow { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.22); width: 42px; height: 42px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 70; display: none; }
+    .modal.fullscreen .nav-arrow.show { display: grid; place-items: center; }
+    .nav-prev { left: 12px; }
+    .nav-next { right: 12px; }
     #mActions { display: flex; gap: 8px; justify-content: flex-end; }
     .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--ok); color: #052e16; padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700; display: none; z-index: 90; max-width: 90%; text-align: center; }
@@ -140,6 +148,8 @@
   </div>
 
   <div id="modal" class="modal">
+    <button class="nav-arrow nav-prev" id="mPrev" aria-label="Previous">‹</button>
+    <button class="nav-arrow nav-next" id="mNext" aria-label="Next">›</button>
     <div class="modal-box">
       <div class="row-between">
         <strong id="mTitle" class="name"></strong>
@@ -176,7 +186,6 @@
     let vaultFiles = load(VAULT_KEY, '[]');
     let cfg = load(CFG_KEY, '{}');
     let cat = 'all', pin = '', mode = 'locked';
-    // PIN attempt counter and lockout time are saved in cfg, so closing the app does not reset them.
     let stage = 'enter', firstPin = '', fails = Number(cfg.fails || 0), blockedUntil = Number(cfg.blockedUntil || 0);
     let media = [], mediaDone = false, loadingMedia = false;
     let selecting = false;
@@ -186,6 +195,8 @@
     let restoreLeft = 0, restoredOk = 0;
     const thumbs = {}, asked = {}, observers = {};
     let longFired = false, pressTimer = null, confirmCb = null;
+
+    let viewerList = [], viewerIndex = -1, viewerSource = 'm';
 
     const saveVault = () => localStorage.setItem(VAULT_KEY, JSON.stringify(vaultFiles));
     const saveCfg = () => localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
@@ -258,6 +269,15 @@
       if (ok) { loadStorage(); loadMedia(true); }
     };
 
+    window.onVaultixResume = function () {
+      suppressLock = false;
+      loadStorage();
+      updateAccessUI();
+      if (hasAccess() && !selecting && !loadingMedia && $('v-home').classList.contains('active')) {
+        loadMedia(true);
+      }
+    };
+
     /* ---------- Gallery ---------- */
     function loadMedia(reset) {
       const n = NATIVE();
@@ -292,8 +312,10 @@
 
     function setThumb(tile, url) {
       const im = tile.querySelector('img.th');
-      if (!im) return;
-      im.src = url; im.style.display = 'block';
+      if (!im || !url) return;
+      im.src = url;
+      im.style.display = 'block';
+      tile.classList.add('has-thumb');
     }
     function applyThumbs(root) {
       root.querySelectorAll('.tile').forEach(function (t) {
@@ -315,11 +337,14 @@
         entries.forEach(function (e) {
           if (e.isIntersecting) { reqThumb(e.target.dataset.key); ob.unobserve(e.target); }
         });
-      }, { rootMargin: '300px' });
+      }, { rootMargin: '350px' });
       observers[root.id] = ob;
-      tiles.forEach(function (t) { ob.observe(t); });
+      tiles.forEach(function (t) {
+        if (!thumbs[t.dataset.key]) ob.observe(t);
+      });
     }
     window.onThumb = function (key, url) {
+      if (!url) return;
       thumbs[key] = url;
       document.querySelectorAll('.tile').forEach(function (t) { if (t.dataset.key === key) setThumb(t, url); });
     };
@@ -339,7 +364,7 @@
       }).join('');
     }
 
-    /* ---------- Tile interaction (Files tab and Vault tab) ---------- */
+    /* ---------- Tile interaction ---------- */
     function bindGrid(el) {
       el.addEventListener('click', function (e) {
         const t = e.target.closest('.tile'); if (!t) return;
@@ -359,7 +384,7 @@
     function tileTap(t) {
       if (selecting) { toggleSel(t.dataset.key, t); return; }
       const i = +t.dataset.i;
-      if (t.dataset.src === 'm') openDeviceItem(media[i]); else openVaultItem(vaultFiles[i]);
+      if (t.dataset.src === 'm') openDeviceItem(media[i], i); else openVaultItem(vaultFiles[i], i);
     }
     function tileLong(t) {
       if (!selecting) { selecting = true; document.body.classList.add('selecting'); }
@@ -386,8 +411,8 @@
       document.querySelectorAll('.tile.sel').forEach(function (t) { t.classList.remove('sel'); });
     }
 
-    /* ---------- Dialogs ---------- */
-    function showModal(title, bodyHtml, actions) {
+    /* ---------- Dialogs & Full-screen viewer ---------- */
+    function showModal(title, bodyHtml, actions, fullscreen) {
       $('mTitle').textContent = title;
       $('mBody').innerHTML = bodyHtml;
       const box = $('mActions'); box.innerHTML = '';
@@ -396,11 +421,29 @@
         b.className = a.cls; b.textContent = a.label; b.onclick = a.fn;
         box.appendChild(b);
       });
-      $('modal').classList.add('open');
+      const m = $('modal');
+      m.classList.toggle('fullscreen', !!fullscreen);
+      m.classList.add('open');
+      syncViewerArrows();
     }
     function closeModal() {
-      $('modal').classList.remove('open');
+      const m = $('modal');
+      m.classList.remove('open', 'fullscreen');
+      $('mPrev').classList.remove('show');
+      $('mNext').classList.remove('show');
+      viewerList = []; viewerIndex = -1;
       $('mBody').innerHTML = ''; $('mActions').innerHTML = '';
+    }
+    function syncViewerArrows() {
+      const hasNav = viewerList.length > 1 && viewerIndex >= 0;
+      $('mPrev').classList.toggle('show', hasNav && viewerIndex > 0);
+      $('mNext').classList.toggle('show', hasNav && viewerIndex < viewerList.length - 1);
+    }
+    function stepViewer(delta) {
+      const next = viewerIndex + delta;
+      if (next < 0 || next >= viewerList.length) return;
+      if (viewerSource === 'm') openDeviceItem(viewerList[next], next);
+      else openVaultItem(viewerList[next], next);
     }
     function ask(msg, yes, cb) {
       $('cMsg').textContent = msg; $('cYes').textContent = yes; confirmCb = cb;
@@ -408,15 +451,16 @@
     }
     function closeConfirm() { $('confirm').classList.remove('open'); confirmCb = null; }
 
-    /* ---------- Photo zoom: pinch with two fingers, drag when zoomed, double-tap to zoom ---------- */
+    /* ---------- Photo zoom ---------- */
     function enableZoom(img) {
       if (!img) return;
-      let sc = 1, tx = 0, ty = 0, d0 = 0, sc0 = 1;
+      let sc = 1, tx = 0, ty = 0, d0 = 0, sc0 = 1, swipeX0 = 0;
       const pts = new Map();
       const apply = function () { img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; };
       img.addEventListener('pointerdown', function (e) {
         img.setPointerCapture(e.pointerId);
         pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 1) swipeX0 = e.clientX;
         if (pts.size === 2) {
           const v = Array.from(pts.values());
           d0 = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) || 1;
@@ -438,7 +482,14 @@
         if (sc === 1) { tx = 0; ty = 0; }
         apply();
       });
-      const up = function (e) { pts.delete(e.pointerId); };
+      const up = function (e) {
+        const startX = swipeX0;
+        pts.delete(e.pointerId);
+        if (pts.size === 0 && sc <= 1.01) {
+          const dx = e.clientX - startX;
+          if (Math.abs(dx) > 85) stepViewer(dx < 0 ? 1 : -1);
+        }
+      };
       img.addEventListener('pointerup', up);
       img.addEventListener('pointercancel', up);
       img.addEventListener('dblclick', function () {
@@ -447,17 +498,21 @@
     }
 
     /* ---------- Device items ---------- */
-    function openDeviceItem(m) {
+    function openDeviceItem(m, idx) {
       const n = NATIVE(); if (!n || !m) return;
       if (m.k === 'photo') {
+        const photos = media.filter(function (x) { return x.k === 'photo'; });
+        viewerSource = 'm';
+        viewerList = photos;
+        viewerIndex = Math.max(0, photos.indexOf(m));
         const b64 = n.readPhotoBase64(m.id);
         if (!b64) { toast('Cannot open this photo', true); return; }
         showModal(m.n, '<div class="zoomwrap"><img id="zimg" src="data:image/jpeg;base64,' + b64 + '" alt="" /></div>', [
           { label: '🔒 Lock', cls: 'btn', fn: function () { closeModal(); sel.clear(); sel.add('m:' + m.k + ':' + m.id); lockSelected(); } }
-        ]);
+        ], true);
         enableZoom($('zimg'));
       } else {
-        // Video and audio play inside Vaultix (PlayerActivity)
+        suppressLock = true;
         n.playMedia(m.k, m.id, m.n);
       }
     }
@@ -497,30 +552,37 @@
     };
 
     /* ---------- Vault items ---------- */
-    function openVaultItem(f) {
+    function openVaultItem(f, idx) {
       const n = NATIVE(); if (!n || !f) return;
       if (f.kind === 'video' || f.kind === 'audio') {
-        // Plays inside Vaultix; do not auto-lock the vault while the player is open.
         suppressLock = true;
         n.playVault(f.id, f.kind, f.name);
         return;
       }
       let body = '';
       if (f.kind === 'photo') {
+        const photos = vaultFiles.filter(function (x) { return x.kind === 'photo'; });
+        viewerSource = 'v';
+        viewerList = photos;
+        viewerIndex = Math.max(0, photos.indexOf(f));
         const b = n.readVaultPhotoBase64(f.id);
         if (!b) { toast('Cannot open this photo', true); return; }
         body = '<div class="zoomwrap"><img id="zimg" src="data:image/jpeg;base64,' + b + '" alt="" /></div>';
-      } else {
-        body = '<p class="muted" style="padding:18px 0;">' + extIcon(f.name) + ' ' + esc(f.name) + '<br>No preview available. Restore it to open it.</p>';
+        showModal(f.name, body, [
+          { label: 'Restore', cls: 'btn btn-ghost', fn: function () { closeModal(); restoreIds([f.id]); } },
+          { label: '🗑️ Delete', cls: 'btn btn-danger', fn: function () { closeModal(); deleteVaultIds([f.id]); } }
+        ], true);
+        enableZoom($('zimg'));
+        return;
       }
+      viewerList = []; viewerIndex = -1;
+      body = '<p class="muted" style="padding:18px 0;">' + extIcon(f.name) + ' ' + esc(f.name) + '<br>No preview available. Restore it to open it.</p>';
       showModal(f.name, body, [
         { label: 'Restore', cls: 'btn btn-ghost', fn: function () { closeModal(); restoreIds([f.id]); } },
         { label: '🗑️ Delete', cls: 'btn btn-danger', fn: function () { closeModal(); deleteVaultIds([f.id]); } }
-      ]);
-      if (f.kind === 'photo') enableZoom($('zimg'));
+      ], false);
     }
 
-    // Restore one or many vault files back to the phone.
     function restoreIds(ids) {
       const n = NATIVE();
       if (!n || busy || !ids.length) return;
@@ -547,7 +609,6 @@
       }
     };
 
-    // Delete one or many vault files for good.
     function deleteVaultIds(ids) {
       const n = NATIVE();
       if (!n || !ids.length) return;
@@ -681,6 +742,8 @@
     $('permSettings').onclick = function () { const n = NATIVE(); if (n) n.openAppSettings(); };
     $('moreBtn').onclick = function () { loadMedia(false); };
     $('btnClose').onclick = closeModal;
+    $('mPrev').onclick = function () { stepViewer(-1); };
+    $('mNext').onclick = function () { stepViewer(1); };
     $('btnLock').onclick = lockVault;
     $('btnDecoy').onclick = startDecoySetup;
     $('btnAdd').onclick = function () { const n = NATIVE(); if (n) { suppressLock = true; n.pickFiles(); } };
@@ -718,7 +781,6 @@
         suppressLock = false;
         loadStorage();
         updateAccessUI();
-        // Refresh the gallery automatically when you come back to the app.
         if (hasAccess() && !selecting && !loadingMedia && $('v-home').classList.contains('active')) loadMedia(true);
       }
     });
