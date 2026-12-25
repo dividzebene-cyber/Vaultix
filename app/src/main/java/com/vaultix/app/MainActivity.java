@@ -74,7 +74,7 @@ public class MainActivity extends AppCompatActivity {
     // false = real ads. Set to true while testing so you never tap your own real ads.
     private static final boolean USE_TEST_ADS = false;
     private static final String APP_OPEN_TEST_ID = "ca-app-pub-3940256099942544/9257395921";
-    private static final String APP_OPEN_REAL_ID = "ca-app-pub-7108393771865616/7488725625";
+    private static final String APP_OPEN_REAL_ID = "ca-app-pub-7108393771865616/9099870948";
     // Show the app-open ad only if it finished loading within this time after launch.
     private static final long APP_OPEN_MAX_WAIT_MS = 5000L;
 
