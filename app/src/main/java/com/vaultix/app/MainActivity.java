@@ -6,6 +6,7 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -191,7 +192,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (webView != null) webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+            js("window.onVaultixResume && window.onVaultixResume()");
+        }
     }
 
     @Override
@@ -412,6 +416,7 @@ public class MainActivity extends AppCompatActivity {
             Bitmap bmp = null;
             if (key.startsWith("m:")) {
                 String[] p = key.split(":");
+                if (p.length < 3) return null;
                 String kind = p[1];
                 long id = Long.parseLong(p[2]);
                 Uri uri = ContentUris.withAppendedId(collection(kind), id);
@@ -602,6 +607,17 @@ public class MainActivity extends AppCompatActivity {
     /* ---------------- JavaScript bridge ---------------- */
 
     public class StorageBridge {
+
+        @JavascriptInterface
+        public void setVideoOrientation(boolean landscape) {
+            runOnUiThread(() -> {
+                if (landscape) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                } else {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+            });
+        }
 
         @JavascriptInterface
         public boolean hasMediaAccess() {
