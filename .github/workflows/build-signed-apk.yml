@@ -1,0 +1,76 @@
+name: Build Signed Vaultix APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      store_password:
+        description: 'Keystore password (min 6 chars)'
+        required: true
+        type: string
+      key_alias:
+        description: 'Key alias'
+        required: true
+        default: 'vaultix'
+        type: string
+      key_password:
+        description: 'Key password (min 6 chars)'
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Generate keystore if secret not provided
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || inputs.store_password }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || inputs.key_alias }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || inputs.key_password }}
+        run: |
+          mkdir -p signing
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > signing/vaultix-release.jks
+          else
+            keytool -genkeypair -v \
+              -keystore signing/vaultix-release.jks \
+              -keyalg RSA -keysize 2048 \
+              -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$STORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -dname "CN=Vaultix, OU=Mobile, O=Vaultix, L=Addis Ababa, S=Addis Ababa, C=ET"
+          fi
+          base64 -w 0 signing/vaultix-release.jks > signing/keystore.b64
+
+      - name: Build release APK
+        run: |
+          chmod +x ./gradlew || true
+          if [ -f ./gradlew ]; then
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/signing/vaultix-release.jks" \
+              -Pandroid.injected.signing.store.password="${{ secrets.STORE_PASSWORD || inputs.store_password }}" \
+              -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS || inputs.key_alias }}" \
+              -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD || inputs.key_password }}"
+          else
+            echo "No gradlew found"
+            exit 1
+          fi
+
+      - name: Upload signed APK and backup keystore
+        uses: actions/upload-artifact@v4
+        with:
+          name: vaultix-release-package
+          path: |
+            app/build/outputs/apk/release/*.apk
+            signing/keystore.b64
